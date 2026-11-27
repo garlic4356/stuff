@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastVerified": "2026-11-25",
+    "lastVerified": "2026-11-27",
     "manualFields": [
       "cout"
     ]
@@ -28,7 +28,7 @@
       ],
       "type": "Asso 1901 · 01/03/2021 (W353021572)",
       "distance": "~30 min",
-      "statutDetail": "profil Facebook « Conceptairsoft Iffendic » (compte personnel, 669 amis) relu connecté le 25/11/2026 : nouveau post au mur du 23/11/2026 (creation_time 19:15Z, affiché « November 23 at 7:15 PM ») avec l'affiche « NOËL APPROCHE CHEZ CONCEPT AIRSOFT ! — À l'occasion de notre partie spéciale Noël le Dimanche 13 décembre 2026 » (vente de répliques d'airsoft neuves et d'occasion sur place) ; l'affiche du 18/11 pour la dominicale du 29/11 reste en dessous du mur (relu 18/11) ; base Airsoft XP : toujours aucune fiche pour cette asso (relue le 25/11) ; site Wix : « Pas d'événements » inchangé",
+      "statutDetail": "profil Facebook « Conceptairsoft Iffendic » (compte personnel, 669 amis) relu connecté le 27/11/2026 : post de tête « Marché de Noël Féerique » publié le 27/11/2026 à 11h02 UTC (creation_time) — publication promotionnelle d'un événement local, pas une annonce de partie ; en dessous, les annonces de parties restent en place : affiche du 23/11/2026 « NOËL APPROCHE CHEZ CONCEPT AIRSOFT ! » (partie spéciale Noël du dimanche 13/12/2026, vente de répliques sur place) et affiche du 18/11 (dominicale du dimanche 29/11 — ouverture du terrain 8h30, chrony 9h00, briefing 9h15) ; base Airsoft XP : toujours aucune fiche pour cette asso (relue le 27/11) ; site Wix : « Pas d'événements » inchangé",
       "frequence": "~2 week-ends/mois",
       "prochaines": "Suivantes via Facebook",
       "terrain": "Forêt + bâtiments (vestiaires, eau, BBQ) · stand 55 m · chrony · recharge HPA/LiPo",
@@ -392,7 +392,7 @@
       ],
       "type": "Asso (fiche RNA)",
       "distance": "~1h–1h15",
-      "statutDetail": "fiche RNA (net1901) re-vérifiée le 12/10/2026 ; page Facebook « Confrérie d'airsoft armoricaine - CDA » re-consultée connecté le 18/11/2026 (18 abonnés, contact association.cda22@gmail.com, page Amateur Sports Team) : mur inchangé — publications « updated their status » suivies du message « This content isn't available right now » (visibilité limitée à un cercle), aucune publication datée accessible ; aucune preuve d'activité datée récente",
+      "statutDetail": "fiche RNA (net1901) re-vérifiée le 12/10/2026 ; page Facebook « Confrérie d'airsoft armoricaine - CDA » re-consultée connecté le 27/11/2026 (18 abonnés, contact association.cda22@gmail.com, page Amateur Sports Team) : mur inchangé — publication la plus récente « updated their status » affichant « This content isn't available right now » (visibilité limitée à un cercle), aucune publication datée accessible ; aucune preuve d'activité datée récente",
       "frequence": "n.c.",
       "terrain": "n.c.",
       "cout": "n.c.",
@@ -902,16 +902,36 @@
       ],
       "type": "Entreprise (EIRL) · terrain commercial",
       "distance": "~35 min de Caen",
-      "statutDetail": "page Facebook « Airsoft Zone » relu le 25/11/2026 (2 000 abonnés, 98 % de recommandations, tarifs affichés 12 € la journée pour les joueurs équipés, La Basse Bigne Clécy, 07 81 33 68 58) : post du 22/11/2026 publié à 21h32 UTC (creation_time) — « C'EST LA FIN DE L'AVENTURE / DERNIÈRE LIGNE DROITE / Airsoft Zone est à nous jusqu'au 1er Mars 2027. Donc tout les derniers événements sont en ligne » ; post suivant (Turok) : « Nous allons sûrement créer quelques événements supplémentaires jusqu'à la vente définitive d'Airsoft Zone. Car malheureusement il est fort probable que le terrain soit vendu assez rapidement. Et l'activité de l'Airsoft sera définitivement arrêtée » + annonce de la mise en vente du terrain ; événement Facebook à venir : partie du dimanche 3 janvier 2027 à La Basse Bigne (7 participants au relevé du 25/11) — l'activité cessera à la vente du terrain, au plus tard le 01/03/2027",
+      "statutDetail": "page Facebook « Airsoft Zone » relue le 27/11/2026 (2 000 abonnés, 98 % de recommandations, La Basse Bigne Clécy, 07 81 33 68 58) : post « updated their cover photo » du 26/11/2026 à 12h27 UTC (creation_time) — page toujours active ; onglet Événements relu le 27/11/2026 : 5 dominicales à venir — « Airsoft Zone » le 06/12/2026, « Airsoft Zone Clécy » le 03/01/2027 (7 intéressés au relevé du 25/11), « Airsoft Zone bientôt la fin » le 24/01/2027, « Airsoft Zone l'Avant Dernière » le 07/02/2027 et « Airsoft Zone The Last Dance » le 28/02/2027 ; après le post « C'EST LA FIN DE L'AVENTURE » du 22/11/2026 (terrain « à nous jusqu'au 1er Mars 2027 », mise en vente, activité cessant à la vente ou au 01/03/2027 au plus tard) — calendrier d'adieux cohérent ; le terrain n'est plus accessible que sur parties organisées (post épinglé)",
       "frequence": "week-ends + sur réservation",
-      "prochaines": "Dernières parties avant fermeture — dates via Facebook (terrain en vente)",
+      "prochaines": "Dernières parties avant fermeture — cinq dates listées à l'onglet événements Facebook (calendrier d'adieux)",
       "terrain": "CQB extérieur familial (Suisse Normande)",
       "cout": "n.c.",
       "events": [
         {
+          "date": "2026-12-06",
+          "lieu": "La Basse Bigne, Clécy",
+          "note": "Partie — événement FB « Airsoft Zone » (dim. 6 déc. 8h UTC), relu à l'onglet Événements de la page le 27/11/2026"
+        },
+        {
           "date": "2027-01-03",
           "lieu": "La Basse Bigne, Clécy",
-          "note": "Partie Airsoft Zone — événement Facebook créé par la page (affiché « Sun, Jan 3, 2027 at 8 AM UTC », 7 personnes à l'invités, relevé du 25/11/2026) ; dernières parties avant la fermeture annoncée (terrain en vente, activité cesse à la vente — au plus tard le 01/03/2027)"
+          "note": "Partie — événement FB « Airsoft Zone Clécy » (7 intéressés au relevé du 25/11) ; événements de la page relus le 27/11/2026"
+        },
+        {
+          "date": "2027-01-24",
+          "lieu": "La Basse Bigne, Clécy",
+          "note": "Partie « Airsoft Zone bientôt la fin » — événement FB de la page (relu le 27/11/2026)"
+        },
+        {
+          "date": "2027-02-07",
+          "lieu": "La Basse Bigne, Clécy",
+          "note": "Partie « Airsoft Zone l'Avant Dernière » — événement FB de la page (relu le 27/11/2026)"
+        },
+        {
+          "date": "2027-02-28",
+          "lieu": "La Basse Bigne, Clécy",
+          "note": "Partie « Airsoft Zone The Last Dance » — dernière du calendrier d'adieux (post du 22/11/2026 : terrain « à nous jusqu'au 1er Mars 2027 », activité cesse à la vente au plus tard le 01/03/2027) ; relu le 27/11/2026"
         }
       ],
       "coords": {
@@ -1158,7 +1178,7 @@
       ],
       "type": "Société organisatrice (2 sites)",
       "distance": "~40–50 min",
-      "statutDetail": "tracker places-airsoft re-consulté le 25/11/2026 (étiquette du jour 11h11) : billetteries à venir — « Dominicale La Tanière 29/11/2026 » et OP « Souffle du Dragon » du 20/03/2027 (inscriptions bientôt en ligne) ; la billetterie du 22/11 (Mercurow) n'y figure plus après la date ; base Airsoft XP re-lue le 25/11 : fiche « AMA France » du 22/11 (25 €, Mercurow, publiée le 19/11) toujours LIVE (non archivée — déroulement non confirmable) et fiche OP Souffle du Dragon non archivée (publiée le 23/10) ; parties des 25/10 et 01/11 passées ; site officiel en ligne (constat du 14/10)",
+      "statutDetail": "tracker places-airsoft re-consulté le 27/11/2026 (étiquette du jour « Vendredi 27 Novembre 2026 - 11h11 ») : billetteries à venir — « Dominicale La Tanière 29/11/2026 », « Mercurow GBBR/SPRING/AEP du dimanche 06/12/2026 », « Mercurow Real Cap du dimanche 13/12/2026 », « Dominicale La Tanière 20/12/2026 » (trois dernières apparues depuis le relevé du 25/11) et OP « OPERATION SOUFFLE DU DRAGON (inscriptions bientôt en ligne) » du 20/03/2027 ; la billetterie du 22/11 (Mercurow) n'y figure plus après la date ; base Airsoft XP re-lue le 27/11 : fiche « La Tanière » du 29/11 (25 €, Lainville-en-Vexin, publiée le 25/11) LIVE et fiche du 22/11 (Mercurow, 25 €) toujours LIVE — déroulement non confirmable ; parties des 25/10 et 01/11 passées ; site officiel en ligne (constat du 14/10)",
       "frequence": "~3–4 évts/mois",
       "terrain": "2 sites : Mercurow (vallée de la Seine) / La Tanière (forêt du Vexin)",
       "cout": "n.c.",
@@ -1191,17 +1211,32 @@
         {
           "date": "2026-11-22",
           "lieu": "Mercurow (Meulan-en-Yvelines)",
-          "note": "Partie classique nouvelle génération — PAF 25 € — passée au 25/11/2026 : fiche Airsoft XP toujours LIVE (non archivée, publiée le 19/11) et billetterie PLUS listée au tracker du 25/11 après la date — déroulement non confirmable"
+          "note": "Partie classique nouvelle génération — PAF 25 € — passée au 27/11/2026 : fiche Airsoft XP toujours LIVE (non archivée, publiée le 19/11, relue le 27/11) et billetterie PLUS listée aux trackers du 25/11 et du 27/11 après la date — déroulement non confirmable"
         },
         {
           "date": "2026-11-29",
           "lieu": "La Tanière (Lainville-en-Vexin)",
-          "note": "Dominicale — billetterie « Dominicale La Tanière 29/11/2026 » listée au tracker places-airsoft du 25/11/2026"
+          "note": "Dominicale — PAF 25 € : fiche Airsoft XP « AMA France — La Tanière » (Lainville-en-Vexin, publiée le 25/11, LIVE, relue le 27/11) + billetterie « AMA - Dominicale La Tanière 29/11/2026 » listée au tracker places-airsoft du 27/11/2026"
+        },
+        {
+          "date": "2026-12-06",
+          "lieu": "Mercurow (Meulan-en-Yvelines)",
+          "note": "Partie GBBR/SPRING/AEP — billetterie « AMA - Mercurow GBBR/SPRING/AEP du dimanche 06/12/2026 » listée au tracker places-airsoft du 27/11/2026 (NOUVELLE depuis le relevé du 25/11)"
+        },
+        {
+          "date": "2026-12-13",
+          "lieu": "Mercurow (Meulan-en-Yvelines)",
+          "note": "Partie Real Cap — billetterie « AMA - Mercurow Real Cap du dimanche 13/12/2026 » listée au tracker places-airsoft du 27/11/2026 (NOUVELLE depuis le relevé du 25/11)"
+        },
+        {
+          "date": "2026-12-20",
+          "lieu": "La Tanière (Lainville-en-Vexin)",
+          "note": "Dominicale — billetterie « AMA - Dominicale La Tanière 20/12/2026 » listée au tracker places-airsoft du 27/11/2026 (NOUVELLE depuis le relevé du 25/11)"
         },
         {
           "date": "2027-03-20",
           "lieu": "La Tanière (Lainville-en-Vexin)",
-          "note": "OP « Souffle du Dragon » — inscriptions bientôt en ligne (tracker places-airsoft du 25/11/2026 ; fiche XP non archivée)"
+          "note": "OP « Souffle du Dragon » — inscriptions bientôt en ligne (tracker places-airsoft du 27/11/2026 ; fiche XP non archivée)"
         }
       ],
       "coords": {
@@ -1491,7 +1526,7 @@
       ],
       "type": "Équipe",
       "distance": "n.c.",
-      "statutDetail": "re-vérifié le 25/11/2026 : base Airsoft XP re-lue — fiche « Partie d'Airsoft sur NewCastle - Partie du 17/01/2027 » (20 €, La Genevraye (77), lastPublished 19/11) LIVE et billetterie correspondante listée au tracker places-airsoft du jour ; la fiche « Opération : Le Dernier Rempart » du 15/11/2026 (relevée le 11/11) a disparu de la base et la billetterie du 15/11 reste absente du tracker (déroulement non confirmable)",
+      "statutDetail": "re-vérifié le 27/11/2026 : base Airsoft XP re-lue — fiche « Opération Bris de Glace » du dimanche 17/01/2027 à NewCastle (8h30-17h00, 20 €, La Genevraye (77), 4 Rue de la Ferme, publiée le 19/11/2026) LIVE et billetterie correspondante listée au tracker places-airsoft du jour (« Partie d'Airsoft sur NewCastle - Partie du 17/01/2027 ») ; la fiche « Opération : Le Dernier Rempart » du 15/11/2026 a disparu de la base et sa billetterie reste absente du tracker (déroulement non confirmable)",
       "frequence": "~1/mois",
       "terrain": "NewCastle — ancienne dynamiterie de La Genevraye (77) : forêt + bâtiments fortifiés",
       "cout": "n.c.",
@@ -1513,8 +1548,8 @@
         },
         {
           "date": "2027-01-17",
-          "lieu": "NewCastle (La Genevraye, 77)",
-          "note": "Partie — 20 € (fiche Airsoft XP publiée le 19/11/2026, LIVE au relevé du 25/11 ; billetterie listée au tracker places-airsoft du jour)"
+          "lieu": "NewCastle — Dynamiterie de La Genevraye (77)",
+          "note": "« Opération Bris de Glace » — dimanche 17/01/2027, 8h30-17h00, PAF 20 € (équipe Camo ou Civil), scénario hivernal ; fiche Airsoft XP « partie-newcastle-3 » (publiée le 19/11/2026, LIVE relue le 27/11 ; billetterie HelloAsso liée sur la fiche) + billetterie listée au tracker places-airsoft du 27/11"
         }
       ],
       "coords": {
@@ -1539,7 +1574,7 @@
       ],
       "type": "Asso",
       "distance": "n.c.",
-      "statutDetail": "re-vérifié le 25/11/2026 : le tracker places-airsoft (étiquette du jour 11h11) liste une NOUVELLE billetterie « AFBA - Dominicale 29 Novembre 2026 » ; celle du 22/11 n'y figure plus depuis le relevé du 18/11 ; la fiche XP « Dominicale AFBA » du 22/11 (publiée le 13/11 : 9h30-17h, Saint-Sauveur-sur-École (77), 15 €, 80 joueurs) reste LIVE (non archivée — déroulement non confirmable) ; la dominicale du 08/11 est passée (fiche XP du 22/10, non archivée au 25/11)",
+      "statutDetail": "re-vérifié le 27/11/2026 : le tracker places-airsoft (étiquette du jour « Vendredi 27 Novembre 2026 - 11h11 ») liste la billetterie « AFBA - Dominicale 29 Novembre 2026 » (présente aussi au relevé du 25/11) ; la fiche Airsoft XP « Dominicale AFBA » du 29/11 (publiée le 25/11 : 9h30-17h00, terrain EM Floresta AFBA rue du Bois Rouge, Saint-Sauveur-sur-École, 15 €, terrain mixte forêt/structures, billetweb) est LIVE (relue le 27/11) ; la fiche XP de la dominicale du 22/11 (publiée le 13/11 : 9h30-17h, 15 €, 80 joueurs) reste LIVE (non archivée — déroulement non confirmable) et sa billetterie n'y figure plus ; la dominicale du 08/11 est passée (fiche XP du 22/10, non archivée au 27/11)",
       "frequence": "~1/mois",
       "terrain": "n.c.",
       "cout": "n.c.",
@@ -1552,17 +1587,17 @@
         {
           "date": "2026-11-08",
           "lieu": "Saint-Sauveur-sur-École (77)",
-          "note": "Dominicale — 15 € — passée (fiche XP publiée le 22/10/2026, non archivée au 25/11 ; billetterie retirée du tracker) "
+          "note": "Dominicale — 15 € — passée (fiche XP publiée le 22/10/2026, non archivée au 27/11 ; billetterie retirée du tracker)"
         },
         {
           "date": "2026-11-22",
           "lieu": "Saint-Sauveur-sur-École (77)",
-          "note": "Dominicale — 9h30-17h, 15 €, 80 joueurs (fiche Airsoft XP publiée le 13/11/2026) — passée au 25/11 ; fiche toujours non archivée et billetterie absente du tracker depuis le 18/11 — déroulement non confirmable"
+          "note": "Dominicale — 9h30-17h, 15 €, 80 joueurs (fiche Airsoft XP publiée le 13/11/2026) — passée au 27/11 ; fiche toujours non archivée et billetterie absente des trackers du 18/11, du 25/11 et du 27/11 — déroulement non confirmable"
         },
         {
           "date": "2026-11-29",
-          "lieu": "n.c.",
-          "note": "Dominicale — billetterie « AFBA - Dominicale 29 Novembre 2026 » listée au tracker places-airsoft (relevé du 25/11/2026, nouvelle depuis le 18/11)"
+          "lieu": "Saint-Sauveur-sur-École (77)",
+          "note": "Dominicale — 9h30 → 17h00, PAF 15 €, terrain mixte forêt/structures EM Floresta A.F.B.A (rue du Bois Rouge, Saint-Sauveur-sur-École) — fiche Airsoft XP « Dominicale AFBA » (publiée le 25/11/2026, LIVE relue le 27/11, billetterie billetweb liée) + billetterie « AFBA - Dominicale 29 Novembre 2026 » listée au tracker places-airsoft du 27/11/2026"
         }
       ],
       "coords": null
@@ -2116,7 +2151,7 @@
       ],
       "type": "Asso 1901 · créée 28/01/2013 (W271001485, SIRET 799 000 369 00014)",
       "distance": "~1h–1h15",
-      "statutDetail": "re-vérifié le 18/11/2026 : la base Airsoft XP re-lue confirme les parties passées — dominicale du 18/10/2026 (30 joueurs, 10 €) et « Soirée Halloween GIS27 » nocturne du 31/10 au 01/11/2026 à Gisors (30 places, PAF 10 €, ouverture du portail 19h30, fiche publiée le 15/10/2026) — fiches encore non archivées ; aucune fiche GIS27 à venir dans la base ; la liste publique airsoft-xp.com ne montre aucune fiche GIS27 à venir ; site Wix toujours en ligne (HTTP 200 au re-check du 11/11/2026 ; constat du 03/11 : « tous les 15 jours le dimanche », dernière actualité la dominicale du 13/04/2025)",
+      "statutDetail": "re-vérifié le 27/11/2026 : la base Airsoft XP re-lue affiche une NOUVELLE fiche à venir — « Dominicale GIS27 » du dimanche 29/11/2026 à Gisors (Rte de Paris), 25 joueurs, PAF 10 €, inscription par formulaire en ligne (fiche « dominicale-gis27-16 » publiée le 25/11/2026, LIVE au 27/11) — première fiche GIS27 à venir de la base (aucune au relevé du 18/11) ; les fiches passées restent non archivées — dominicale du 18/10/2026 (30 joueurs, 10 €) et « Soirée Halloween » nocturne du 31/10 au 01/11/2026 (30 places, PAF 10 €) ; site Wix toujours en ligne (HTTP 200 au re-check du 11/11/2026, « tous les 15 jours le dimanche »)",
       "frequence": "tous les 15 jours le dimanche",
       "prochaines": "Dominicales tous les 15 jours — dates via site / réseaux",
       "terrain": "Forêt avec zone CQB (mixte)",
@@ -2130,12 +2165,17 @@
         {
           "date": "2026-10-18",
           "lieu": "Gisors (27)",
-          "note": "Dominicale GIS27 — 30 joueurs, 10 € (Airsoft XP)"
+          "note": "Dominicale GIS27 — 30 joueurs, 10 € (Airsoft XP — partie passée, fiche encore non archivée au 27/11)"
         },
         {
           "date": "2026-10-31",
           "lieu": "Gisors (Rte de Paris)",
-          "note": "Nocturne Halloween du 31/10 au 01/11 — 30 places, PAF 10 €, ouverture du portail 19h30, déguisements bienvenus (fiche Airsoft XP publiée le 15/10/2026 — partie passée, preuve d'activité)"
+          "note": "Nocturne Halloween du 31/10 au 01/11 — 30 places, PAF 10 €, ouverture du portail 19h30, déguisements bienvenus (fiche Airsoft XP publiée le 15/10/2026 — partie passée, preuve d'activité ; fiche non archivée au 27/11)"
+        },
+        {
+          "date": "2026-11-29",
+          "lieu": "Gisors (Rte de Paris)",
+          "note": "Dominicale GIS27 — 25 joueurs, PAF 10 € (accueil 8h30, fermeture du portail 9h, briefing 9h-9h30, début des parties 9h30, pause midi 12h-12h30, reprise 13h30, fin 16h30) — fiche Airsoft XP « dominicale-gis27-16 » publiée le 25/11/2026, LIVE relue le 27/11 ; inscription via un formulaire en ligne lié sur la fiche XP"
         }
       ],
       "coords": {
