@@ -165,7 +165,8 @@ const BROWSER_CLEAR_PATH = "/api/agent/browser/clear";
 
 /* « Ma prochaine partie » (nextgame tracker, home card + agent schedule
  * editor): ONE upcoming game the owner picked; a daily agent fetch reads
- * its source page and records players/cancellations snapshots. GET
+ * its source page and records inscription (registered/capacity) and
+ * cancellation snapshots. GET
  * /api/nextgame serves {selection, snapshot, snapshots[], fetch} and works
  * regardless of the agent state; POST /api/nextgame selects a game (body
  * {region, entryId, eventDate, sourceUrl?} — an explicit "sourceUrl": null
@@ -248,6 +249,19 @@ function formatDate(iso, { long = true } = {}) {
     year: d.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
   });
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Compact French date "sam. 24 oct." — same lowercase style as the fr-FR
+ *  locale ("2026" appended if year ≠ current year, mirroring formatDate's
+ *  rule); the game-detail dialog title's date stamp. */
+function formatShortDate(iso) {
+  const d = parseIso(iso);
+  return d.toLocaleDateString("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: d.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
+  });
 }
 
 /** Compact numeric date "dd/mm[/yyyy]" (year shown only when ≠ current year) —
@@ -382,6 +396,356 @@ function isLinkable(url) {
   return typeof url === "string" && /^(https?:|mailto:|tel:)/i.test(url);
 }
 
+/* ------------------------- Game detail helpers (parties) ------------------------- */
+
+/* Shared presentation helpers for the game facts of the « détail des
+ * parties » schema: typed prices (prix), HH:MM times, the per-game chip
+ * rows, the facts grid and the players line. Everything renders from the
+ * data values — the unit map and the emoji icons are presentation, never
+ * business data — and every interpolated value is escaped (ncSpan /
+ * escapeHtml). The tracked card, the calendar cards, the « Prochaines
+ * parties » modal rows and (phase 4) the detail dialog all render through
+ * these. */
+
+/** French label of a prix unit; an unknown unit string shows as-is. */
+const PRIX_UNIT_LABELS = { partie: "partie", journee: "journée", "week-end": "week-end", an: "an" };
+
+/** Splits a typed prix into {head, detail}: head = « Gratuit » for a zero
+ *  montant, else « 10 € / journée » (fr-FR figure); detail = the optional
+ *  free-text extras (rental, insurance…). A prix without a figure → null
+ *  head. */
+function priceParts(prix) {
+  if (!prix || typeof prix !== "object") return null;
+  const montant = typeof prix.montant === "number" && Number.isFinite(prix.montant) ? prix.montant : null;
+  const unite = PRIX_UNIT_LABELS[prix.unite] || prix.unite || null;
+  let head = null;
+  if (montant === 0) head = "Gratuit";
+  else if (montant !== null) head = `${montant.toLocaleString("fr-FR")} €${unite ? ` / ${unite}` : ""}`;
+  return { head, detail: typeof prix.detail === "string" && prix.detail.trim() !== "" ? prix.detail : null };
+}
+
+/** The « Coût » rendering: a bold prix badge + the optional detail line
+ *  under it (block, grey). Empty string when nothing badge-able exists —
+ *  an absent price is never invented, callers show n.c. instead. */
+function priceBadgeHtml(prix) {
+  const p = priceParts(prix);
+  if (!p) return "";
+  return (p.head ? `<span class="prix-badge">${escapeHtml(p.head)}</span>` : "") +
+    (p.detail ? `<span class="prix-detail">${escapeHtml(p.detail)}</span>` : "");
+}
+
+/** "20:30" → "20h30" (strict HH:MM data convention; anything else passes
+ *  through and lands under escapeHtml). */
+function hhmmLabel(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t ?? ""));
+  if (!m) return String(t);
+  return `${Number(m[1])}h${m[2]}`;
+}
+
+/** Typed times → "9h00 – 17h00" / "9h00 →" (fin absent) / "→ 17h00" (début
+ *  absent — nocturne); null when neither side is typed. */
+function timeRange(heureDebut, heureFin) {
+  const start = heureDebut ? hhmmLabel(heureDebut) : null;
+  const end = heureFin ? hhmmLabel(heureFin) : null;
+  if (start && end) return `${start} – ${end}`;
+  if (start) return `${start} →`;
+  if (end) return `→ ${end}`;
+  return null;
+}
+
+/** One chip pill (icon + pre-escaped inner HTML, optional extra class and
+ *  raw attributes — attrs must carry its own quoting) — the building block
+ *  of the game chip rows. */
+function chipPill(icon, inner, extra, attrs) {
+  return `<span class="ng-chip-pill${extra ? ` ${extra}` : ""}"${attrs ? ` ${attrs}` : ""}>` +
+    `<span class="ic" aria-hidden="true">${icon}</span>${inner}</span>`;
+}
+
+/** Chip row of the tracked card: horaire (typed event times first, the
+ *  entry's habitual `horaires` text as fallback), puissance, price head and
+ *  répliques (amber rule pill) — event → entry precedence everywhere.
+ *  `opts.weather` appends the météo pill (loading placeholder filled by
+ *  populateWeatherChips) at the end of the row. Empty string when no chip
+ *  renders. */
+function gameChipsHtml(entry, event, opts = {}) {
+  const chips = [];
+  const typed = timeRange(event?.heureDebut, event?.heureFin);
+  const hours = typed ? escapeHtml(typed) : (entry?.horaires ? ncSpan(entry.horaires) : null);
+  if (hours) chips.push(chipPill("🕘", hours, null, `title="Horaire"`));
+  const puissance = event?.puissance || entry?.puissance || null;
+  if (puissance) chips.push(chipPill("⚡", ncSpan(puissance), null, `title="Puissance"`));
+  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  if (prixHead) chips.push(chipPill("💶", escapeHtml(prixHead), null, `title="Tarif joueur équipé"`));
+  const repliques = event?.repliques || entry?.repliques || null;
+  if (repliques) chips.push(chipPill("🛡", ncSpan(repliques), "rule", `title="Types de répliques"`));
+  if (opts?.weather) {
+    const weather = weatherChipHtml(entry, event?.date);
+    if (weather) chips.push(weather);
+  }
+  return chips.length ? `<div class="ng-chips">${chips.join("")}</div>` : "";
+}
+
+/** Facts grid of the tracked card: Date (+ relative), Commune, Lieu (when
+ *  the event carries one), Terrain, Distance (+ the live zone tag),
+ *  Horaires (the entry's habitual text — suffixed « (habituels) » when the
+ *  event carries typed times), Coût (typed prix only — an absent price
+ *  renders no row), Fréquence, Infos. Labels are static French UI strings
+ *  (trusted HTML); data values flow through ncSpan/escapeHtml. `opts`
+ *  `{ includeDate: false }` skips the Date row — the game-detail dialog
+ *  carries its own date line above the grid. Returns the label/value cells
+ *  — the caller wraps them in .ng-facts. */
+function gameFactsHtml(entry, event, { includeDate = true } = {}) {
+  const rows = [];
+  if (includeDate && event?.date) {
+    rows.push(["Date", `${escapeHtml(formatDate(event.date))} <span class="ng-rel">(${escapeHtml(relativeDate(event.date))})</span>`]);
+  }
+  if (entry?.commune) rows.push(["Commune", ncSpan(entry.commune)]);
+  if (event?.lieu) rows.push(["Lieu", ncSpan(event.lieu)]);
+  if (entry?.terrain) rows.push(["Terrain", ncSpan(entry.terrain)]);
+  if (entry?.distance) {
+    // Same live annotation as the table's Distance cells
+    const zoneTag = nearestZoneTag(entry.coords);
+    rows.push(["Distance", `${ncSpan(entry.distance)}${zoneTag ? ` <span class="ev-zone">${escapeHtml(zoneTag)}</span>` : ""}`]);
+  }
+  if (entry?.horaires) {
+    const label = (event?.heureDebut || event?.heureFin) ? "Horaires <small>(habituels)</small>" : "Horaires";
+    rows.push([label, ncSpan(entry.horaires)]);
+  }
+  const cost = priceBadgeHtml(event?.prix || entry?.prix || null);
+  if (cost) rows.push(["Coût", cost]);
+  if (entry?.frequence) rows.push(["Fréquence", ncSpan(entry.frequence)]);
+  if (entry?.infos) rows.push(["Infos", ncSpan(entry.infos)]);
+  return rows
+    .map(([label, value]) => `<div class="ng-label">${label}</div><div class="ng-value">${value}</div>`)
+    .join("");
+}
+
+/** One gauge bar for the players line: registered + capacity → the scaled
+ *  fill (red when full); registered alone → a full-width plain fill;
+ *  capacity alone (a snapshot that observed no registered count) → an
+ *  indeterminate faint fill; neither → "". */
+function gaugeHtml(registered, capacity) {
+  if (registered === null && capacity === null) return "";
+  if (registered === null && capacity !== null) {
+    return `<span class="gauge"><span class="fill unknown"></span></span>`;
+  }
+  const pct = capacity ? Math.min(100, Math.round((registered / capacity) * 100)) : 100;
+  const full = capacity !== null && registered >= capacity;
+  return `<span class="gauge${full ? " full" : ""}"><span class="fill" style="width:${pct}%"></span></span>`;
+}
+
+/** Compact figures of a snapshot — "22 / 40" (registered + capacity) or
+ *  "22 inscrits" (« 1 inscrit » singular included — the registered-alone
+ *  branch also feeds the verified line's previous-snapshot delta); null
+ *  when the snapshot carries no registered count. The players line and the
+ *  verified delta render from it. */
+function playersFigureText(snap) {
+  const hasReg = typeof snap?.registered === "number";
+  const hasCap = typeof snap?.capacity === "number";
+  if (hasReg && hasCap) return `${snap.registered} / ${snap.capacity}`;
+  if (hasReg) return `${snap.registered} ${snap.registered === 1 ? "inscrit" : "inscrits"}`;
+  return null;
+}
+
+/** The value of the « Joueurs : » line: the snapshot's typed numbers with
+ *  their gauge (and the « complet » tag when registered >= capacity); or,
+ *  for a capacity-only snapshot, n.c. / <capacity> with the indeterminate
+ *  gauge — a fetch DID happen, so no « première vérification » note (the
+ *  « Vérifié … » line stamps it); or the n.c. convention + a status note
+ *  while the first fetch hasn't landed. */
+function playersHtml(snap, { agentConfigured, nextFetch }) {
+  if (typeof snap?.registered === "number") {
+    const fig = playersFigureText(snap);
+    if (typeof snap.capacity === "number") {
+      const full = snap.registered >= snap.capacity;
+      return `<strong>${fig}</strong>${full ? ` <span class="ng-full">complet</span>` : ""}${gaugeHtml(snap.registered, snap.capacity)}`;
+    }
+    return `<strong>${fig}</strong>${gaugeHtml(snap.registered, null)}`;
+  }
+  // Capacity observed without a registered count: the registered side stays
+  // unknown under the n.c. convention, the gauge stays indeterminate
+  if (typeof snap?.capacity === "number") {
+    return `<strong><span class="nc">n.c.</span> / ${snap.capacity}</strong>${gaugeHtml(null, snap.capacity)}`;
+  }
+  let note = "";
+  if (!agentConfigured) {
+    note = "agent non configuré";
+  } else {
+    const f = nextFetch || {};
+    if (f.nextFetchAt) note = `première vérification : ${formatTimestamp(f.nextFetchAt)}`;
+    else if (f.schedule && f.schedule.disabled !== true && typeof f.schedule.time === "string") {
+      note = `première vérification : chaque jour à ${f.schedule.time}`;
+    } else {
+      note = "première vérification en attente";
+    }
+  }
+  return `<span class="nc">n.c.</span> <span class="ng-players-note">${escapeHtml(note)}</span>`;
+}
+
+/* ------------------------------ Météo (Open-Meteo, client side) ------------------------------ */
+
+/* Client-side weather for the game chips (phase 4): one honest Open-Meteo
+ * daily call per chip (no key, CORS-open, third-party GET only — the browser
+ * sends nothing but the rounded coords + date), a 1 h localStorage cache so
+ * card re-renders stay instant, and a silent degrade on every failure path.
+ * Presentation only: labels/emoji are UI, no value is ever invented — a chip
+ * that cannot be computed is simply absent or muted. */
+
+/** Forecast horizon: day-diff from today ∈ [0, WEATHER_HORIZON_DAYS - 1] is
+ *  covered by the daily Open-Meteo call (16 days); beyond it no forecast is
+ *  fetched. Past dates hide the chip entirely. */
+const WEATHER_HORIZON_DAYS = 16;
+/** Cache lifetime (1 h): the forecast barely moves inside an hour, and the
+ *  cache is what makes every card/dialog re-render instant. */
+const WEATHER_TTL_MS = 60 * 60 * 1000;
+
+/** WMO weather-interpretation code → French label + emoji (presentation-only
+ *  map, mirroring the approved prototype). */
+const WMO_CODES = [
+  [0, "☀️", "dégagé"], [1, "🌤", "peu nuageux"], [2, "⛅", "partiellement nuageux"], [3, "☁️", "couvert"],
+  [45, "🌫", "brouillard"], [48, "🌫", "brouillard givrant"],
+  [51, "🌦", "bruine légère"], [53, "🌦", "bruine"], [55, "🌧", "bruine forte"],
+  [61, "🌦", "pluie légère"], [63, "🌧", "pluie"], [65, "🌧", "pluie forte"],
+  [66, "🌧", "pluie verglaçante"], [67, "🌧", "pluie verglaçante forte"],
+  [71, "🌨", "neige légère"], [73, "🌨", "neige"], [75, "❄️", "neige forte"], [77, "🌨", "grésil"],
+  [80, "🌦", "averses"], [81, "🌧", "averses"], [82, "⛈", "averses violentes"],
+  [85, "🌨", "averses de neige"], [86, "❄️", "fortes averses de neige"],
+  [95, "⛈", "orage"], [96, "⛈", "orage · grêle"], [99, "⛈", "orage violent · grêle"],
+];
+
+/** French label + emoji of a WMO code; an unknown code keeps a muted
+ *  generic label (never a wrong forecast). */
+function wmoLabel(code) {
+  const hit = WMO_CODES.find(([c]) => c === Number(code));
+  return hit ? [hit[1], hit[2]] : ["🌡", "météo variable"];
+}
+
+/** ISO "YYYY-MM-DD" shifted by n days from the given date (a strict-parse
+ *  guard is the caller's job — weatherChipHtml runs one first). */
+function isoShift(iso, n) {
+  const d = parseIso(iso);
+  d.setDate(d.getDate() + n);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Cache key: coords rounded to 3 decimals (~100 m — one key per venue, not
+ *  per display round-trip) + the date. */
+function weatherCacheKey(lat, lon, date) {
+  return `airsoft-weather:v1:${Number(lat).toFixed(3)}:${Number(lon).toFixed(3)}:${date}`;
+}
+
+/** Cache read — a stale entry, an unreadable JSON or an unavailable
+ *  localStorage (private mode) all degrade to a miss (refetch). */
+function weatherCacheGet(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    if (raw && typeof raw === "object" && typeof raw.at === "number"
+      && Date.now() - raw.at < WEATHER_TTL_MS) {
+      return raw.data ?? null;
+    }
+  } catch { /* storage unavailable / unparsable : refetch */ }
+  return null;
+}
+
+/** Cache write — quota/private-mode failures are ignored on purpose: the
+ *  next render refetches, the chip never blocks on the cache. */
+function weatherCacheSet(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); }
+  catch { /* quota / private mode : sans cache, refetch au prochain rendu */ }
+}
+
+/** One daily Open-Meteo forecast {code, tmax, tmin, rain} for one coords +
+ *  date; throws on any failure (the caller renders the muted chip). */
+async function loadWeather(lat, lon, date) {
+  const key = weatherCacheKey(lat, lon, date);
+  const cached = weatherCacheGet(key);
+  if (cached) return cached;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`
+    + `&timezone=Europe%2FParis&start_date=${date}&end_date=${date}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`open-meteo ${res.status}`);
+  const body = await res.json();
+  const d = body?.daily || {};
+  const data = {
+    code: Array.isArray(d.weather_code) ? d.weather_code[0] : undefined,
+    tmax: Array.isArray(d.temperature_2m_max) ? d.temperature_2m_max[0] : undefined,
+    tmin: Array.isArray(d.temperature_2m_min) ? d.temperature_2m_min[0] : undefined,
+    rain: Array.isArray(d.precipitation_probability_max) ? d.precipitation_probability_max[0] : undefined,
+  };
+  weatherCacheSet(key, data);
+  return data;
+}
+
+/** The météo pill — three states, mirroring the approved prototype:
+ *  no coords (or an unreadable date) → no chip at all; a past date → hidden
+ *  too (a forecast for a bygone game is noise); within the horizon → the
+ *  loading placeholder (data-w-* attrs, filled by populateWeatherChips);
+ *  beyond the horizon → a muted dashed pill naming the day THIS fixed date
+ *  becomes coverable (eventDate − 15 j — the hint follows the game, not
+ *  today). Attribute values are all data-derived: coords/date are validated
+ *  numbers/ISO dates upstream, and still escaped for discipline. */
+function weatherChipHtml(entry, date) {
+  // Shape + month/day bounds: a rolled-over date (e.g. 2026-13-99) must not
+  // pretend to be a forecast target — component bounds, zero-padded lexical
+  // comparison. (Feb-30-style slips harmlessly: server validation rejects it.)
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date ?? "");
+  if (!entry?.coords || !m || m[2] < "01" || m[2] > "12" || m[3] < "01" || m[3] > "31") return "";
+  const diff = daysFromToday(date);
+  if (!Number.isFinite(diff)) return "";
+  if (diff < 0) return "";
+  if (diff >= WEATHER_HORIZON_DAYS) {
+    const firstIso = isoShift(date, -(WEATHER_HORIZON_DAYS - 1));
+    return chipPill("🌡",
+      `prévisions à partir du ${escapeHtml(formatDate(firstIso, { long: false }))}`,
+      "off",
+      `title="Météo Open-Meteo — au-delà de ${WEATHER_HORIZON_DAYS} jours"`);
+  }
+  const attrs = `data-w-lat="${escapeHtml(String(entry.coords.lat))}"` +
+    ` data-w-lon="${escapeHtml(String(entry.coords.lon))}"` +
+    ` data-w-date="${escapeHtml(date)}"`;
+  return `<span class="ng-chip-pill weather" ${attrs}>` +
+    `<span class="ic" aria-hidden="true">🌐</span><span class="wx-txt">météo…</span></span>`;
+}
+
+/** Fills every weather placeholder `[data-w-lat]` on the page in parallel
+ *  (Promise.allSettled — one failing venue must not block the others).
+ *  Success: emoji + « 11° / 4° » (+ « pluie 20 % » when given), the French
+ *  label riding the title with the date; failure: the muted dashed
+ *  « météo indisponible » chip. Everything lands through textContent/title
+ *  (injection-safe) and the 1 h cache absorbs the next fills. Cheap no-op
+ *  when no chip exists (other pages, no coords). */
+async function populateWeatherChips() {
+  const chips = [...document.querySelectorAll("[data-w-lat]")];
+  await Promise.allSettled(chips.map(async (chip) => {
+    const txt = chip.querySelector(".wx-txt");
+    const lat = Number(chip.getAttribute("data-w-lat"));
+    const lon = Number(chip.getAttribute("data-w-lon"));
+    const date = chip.getAttribute("data-w-date");
+    if (!txt || Number.isNaN(lat) || Number.isNaN(lon) || !date) return;
+    try {
+      const w = await loadWeather(lat, lon, date);
+      const [emoji, label] = wmoLabel(w?.code);
+      const temps = (w?.tmax === undefined && w?.tmin === undefined)
+        ? null
+        : `${w?.tmax != null ? Math.round(w.tmax) : "?"}° / ${w?.tmin != null ? Math.round(w.tmin) : "?"}°`;
+      const rain = (w?.rain == null) ? null : `pluie ${w.rain} %`;
+      const bits = [temps, rain].filter(Boolean).join(" · ");
+      const ic = chip.querySelector(".ic");
+      if (ic) ic.textContent = emoji;
+      chip.title = `Prévision Open-Meteo pour ${date} — ${label}`;
+      txt.textContent = bits || label;
+    } catch {
+      chip.classList.add("wx-fail");
+      const ic = chip.querySelector(".ic");
+      if (ic) ic.textContent = "🌡";
+      chip.title = "Prévision indisponible (Open-Meteo)";
+      txt.textContent = "météo indisponible";
+    }
+  }));
+}
+
 /* ------------------------------ Markdown (agent page) ------------------------------ */
 
 /** True when the CDN markdown stack finished loading (agent + chat pages). */
@@ -462,6 +826,29 @@ function groupByWeek(events) {
     }));
 }
 
+/** Game chips of a calendar card: the event's typed time ONLY (the habitual
+ *  horaires never bleed onto a date that didn't type its own), the price
+ *  (event → entry) and the répliques rule (event → entry, amber pill).
+ *  Compact pill sizes (.ev-chips). */
+function eventChipsHtml(entry, event) {
+  const chips = [];
+  const hours = timeRange(event?.heureDebut, event?.heureFin);
+  if (hours) chips.push(chipPill("🕘", escapeHtml(hours), null, `title="Horaire"`));
+  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  if (prixHead) chips.push(chipPill("💶", escapeHtml(prixHead), null, `title="Tarif joueur équipé"`));
+  const repliques = event?.repliques || entry?.repliques || null;
+  if (repliques) chips.push(chipPill("🛡", ncSpan(repliques), "rule", `title="Types de répliques"`));
+  return chips.length ? `<div class="ev-chips">${chips.join("")}</div>` : "";
+}
+
+/** True for an unmodified primary click — the only gesture the calendar
+ *  cards intercept (to open the detail dialog). Modified clicks keep the
+ *  native anchor behavior toward the #entry-… deep link: ctrl/cmd opens a
+ *  new tab, shift a new window, alt is download, middle click is auxclick. */
+function isPlainLeftClick(e) {
+  return e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+}
+
 function eventCard(ev) {
   const rel = relativeDate(ev.date);
   const soon = daysFromToday(ev.date) >= 0 && daysFromToday(ev.date) <= SOON_DAYS;
@@ -480,11 +867,13 @@ function eventCard(ev) {
     <div class="ev-orga">${escapeHtml(ev.entry.nom)}</div>
     <div class="ev-lieu">${escapeHtml(ev.lieu)} · <span class="${zoneTag ? "ev-zone" : "ev-region"}">${zoneTag ? escapeHtml(zoneTag) : escapeHtml(REGION_LABELS[ev.region] || ev.region)}</span></div>
     ${ev.note ? `<div class="ev-note">${escapeHtml(ev.note)}</div>` : ""}
+    ${eventChipsHtml(ev.entry, ev)}
     ${picked ? `<span class="ng-chip">Ma prochaine partie</span>` : ""}`;
   // Pick button (upcoming cards only — the past-events list never renders
   // through eventCard): selects the game for the daily tracker fetch. A
   // button inside the card <a> must NOT follow the deep link: the handler
-  // stops propagation (click on the card body still scrolls to the row).
+  // stops propagation (a plain click on the card body opens the detail
+  // dialog instead of following it).
   if (!isPast(ev.date) && !REMOTE_MODE) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -500,10 +889,12 @@ function eventCard(ev) {
     });
     card.appendChild(btn);
   }
-  // Tables are on the same page now: reset the filters, then scroll+flash the row
+  // Plain left click: open the detail dialog (the href stays for the
+  // modified-click shortcuts above and for no-JS/bookmark deep links)
   card.addEventListener("click", (e) => {
+    if (!isPlainLeftClick(e)) return; // ctrl/cmd/shift/alt/middle → native deep link
     e.preventDefault();
-    scrollToEntry(ev.region, ev.entry.id);
+    openGameModal(ev);
   });
   return card;
 }
@@ -824,6 +1215,13 @@ function sortValue(entry, key) {
       const dates = (entry.events || []).map((e) => e.date).filter((d) => !isPast(d));
       return dates[0] ?? "9999-99-99";
     }
+    case "prix": {
+      // Numeric sort on the typed price; entries without a prix sort last
+      // (Number.POSITIVE_INFINITY — the numeric comparator handles it; in
+      // descending order the no-price entries sort first, like any column)
+      const montant = entry.prix?.montant;
+      return typeof montant === "number" && Number.isFinite(montant) ? montant : Number.POSITIVE_INFINITY;
+    }
     default: {
       const v = entry[key];
       return typeof v === "string" ? v : "";
@@ -863,29 +1261,96 @@ function filteredEntries() {
 
 /** Generic info modal (native <dialog>): sets the title and body of
  *  <dialog id="info-dialog"> and opens it modally (showModal → focus
- *  containment; Escape closes natively). htmlContent is caller-provided HTML
- *  — every data value interpolated into it must be escaped, same contract as
- *  the table cell builders. */
+ *  containment; Escape closes natively — intercepted by bindInfoDialog for
+ *  the animated exit). htmlContent is caller-provided HTML — every data
+ *  value interpolated into it must be escaped, same contract as the table
+ *  cell builders. A pending animated exit is cancelled here (see
+ *  cancelPendingDialogClose) so a re-open cannot be closed by a stale one. */
 function openInfoModal(title, htmlContent) {
   const dialog = document.getElementById("info-dialog");
   const titleEl = dialog?.querySelector("#info-dialog-title");
   const bodyEl = dialog?.querySelector("#info-dialog-body");
   if (!dialog || !titleEl || !bodyEl) return;
+  cancelPendingDialogClose(dialog);
   titleEl.textContent = title;
   bodyEl.innerHTML = htmlContent;
   dialog.showModal();
 }
 
-/** One-time wiring of the info dialog (home page): the close button and the
- *  backdrop click (a click landing on the dialog element itself — the content
- *  covers the whole panel, so only ::backdrop clicks ever get there). */
+/* Animated exit of the shared info dialog (✕ / backdrop / Esc): the JS parks
+ * its pending-close bookkeeping here so a re-open can cancel the exit
+ * cleanly instead of leaking a stale animationend handler, a running safety
+ * timer or a leftover .closing class. The dialog element is unique, so
+ * module-level state holds at most ONE pending exit. */
+let dialogClosing = false;
+let dialogCloseTimer = null;
+let dialogCloseDone = null;
+
+/** Cancels a pending animated exit: clears the safety timer, detaches the
+ *  pending animationend handler and drops the .closing class. Called before
+ *  any re-open — without it, the handler parked by closeAnimated would still
+ *  fire on the next animation and close the freshly re-opened panel. */
+function cancelPendingDialogClose(dialog) {
+  clearTimeout(dialogCloseTimer);
+  if (dialog && dialogCloseDone) dialog.removeEventListener("animationend", dialogCloseDone);
+  dialogCloseDone = null;
+  dialogClosing = false;
+  if (dialog) dialog.classList.remove("closing");
+}
+
+/** Animated close of the info dialog: adds .closing (plays dialog-out +
+ *  backdrop-out) and defers the real close() to the matching animationend,
+ *  with a 260 ms safety timer so a skipped animation never blocks closing.
+ *  Reduced-motion matches and already-closed dialogs close natively instead.
+ *  Idempotent while an exit is pending (dialogClosing guard): the in-flight
+ *  animation finishes exactly once. */
+function closeAnimated(dialog) {
+  if (!dialog || dialogClosing) return;
+  if (!dialog.open || prefersReducedMotion()) {
+    dialog.close();
+    return;
+  }
+  dialogClosing = true;
+  dialog.classList.add("closing");
+  const done = (e) => {
+    // Only the panel's own exit animation settles the close: unrelated
+    // animationend events (child animations) bubble to the dialog too
+    if (e && e.animationName !== "info-dialog-out") return;
+    clearTimeout(dialogCloseTimer);
+    dialog.removeEventListener("animationend", done);
+    dialogCloseDone = null;
+    dialogClosing = false;
+    dialog.classList.remove("closing");
+    dialog.close();
+  };
+  dialogCloseDone = done;
+  dialog.addEventListener("animationend", done);
+  // Safety net: an animation that never reaches its end must not jam the dialog
+  dialogCloseTimer = setTimeout(() => {
+    if (dialog.classList.contains("closing")) done();
+  }, 260);
+}
+
+/** One-time wiring of the info dialog (home page): the close button, the
+ *  backdrop click (a click landing on the dialog element itself — the
+ *  content covers the whole panel, so only ::backdrop clicks ever get there)
+ *  and Escape (the native cancel event, prevented and re-routed) all go
+ *  through the animated exit — reduced motion bypasses inside closeAnimated. */
 function bindInfoDialog() {
   const dialog = document.getElementById("info-dialog");
   if (!dialog) return;
-  dialog.querySelector(".info-dialog-close")?.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".info-dialog-close")?.addEventListener("click", () => closeAnimated(dialog));
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close();
+    if (e.target === dialog) closeAnimated(dialog);
   });
+  dialog.addEventListener("cancel", (e) => {
+    e.preventDefault(); // the native close is instant — play the animated exit instead
+    closeAnimated(dialog);
+  });
+  // The panel carries the game-detail body of currentGameEvent while open;
+  // any close (animated, native or programmatic) drops the marker so a later
+  // pick can never re-render a dialog that is no longer on screen
+  dialog.addEventListener("close", () => { currentGameEvent = null; });
 }
 
 /** « Statut — <nom> » modal: the status pill + the full statutDetail value
@@ -948,10 +1413,27 @@ function eventsCellHtml(entry) {
     `</button>`;
 }
 
+/** Compact per-event fields line inside the « Prochaines parties » modal
+ *  rows: 🕘 time (typed event times only) · ⚡ puissance · 💶 price ·
+ *  🛡 répliques — puissance/price/répliques fall back to the entry values
+ *  (event → entry, same precedence as the chips). */
+function eventFieldsLineHtml(entry, event) {
+  const bits = [];
+  const hours = timeRange(event?.heureDebut, event?.heureFin);
+  if (hours) bits.push(`🕘 ${escapeHtml(hours)}`);
+  const puissance = event?.puissance || entry?.puissance || null;
+  if (puissance) bits.push(`⚡ ${ncSpan(puissance)}`);
+  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  if (prixHead) bits.push(`💶 ${escapeHtml(prixHead)}`);
+  const repliques = event?.repliques || entry?.repliques || null;
+  if (repliques) bits.push(`🛡 ${ncSpan(repliques)}`);
+  return bits.length ? `<div class="ev-fields">${bits.join(" · ")}</div>` : "";
+}
+
 /** Full event detail for the modal: every event with date, relative label
- *  (next upcoming only), lieu and note — the per-event rendering the cell
- *  used to carry, past/soon styling preserved — then the association's
- *  prochaines block when present. */
+ *  (next upcoming only), lieu, the compact per-event fields line (horaire /
+ *  puissance / prix / répliques) and the note on its own row — past/soon
+ *  styling preserved — then the association's prochaines block when present. */
 function eventsDetailHtml(entry) {
   const events = entry.events || [];
   const next = nextUpcomingEvent(entry);
@@ -969,7 +1451,8 @@ function eventsDetailHtml(entry) {
             ? ` — <span class="ev-rel${soon ? " soon" : ""}">${escapeHtml(relativeDate(ev.date))}</span>`
             : "") +
           (ev.lieu && !/^n\.c\./i.test(ev.lieu) ? ` ${escapeHtml(ev.lieu)}` : "") +
-          (ev.note ? ` — <em>${escapeHtml(ev.note)}</em>` : "") + `</li>`;
+          eventFieldsLineHtml(entry, ev) +
+          (ev.note ? `<div class="ev-note-row">${escapeHtml(ev.note)}</div>` : "") + `</li>`;
       })
       .join("") + `</ul>`;
   }
@@ -1044,7 +1527,7 @@ function renderTable() {
       <td>${ncSpan(entry.frequence)}</td>
       <td>${eventsCellHtml(entry)}</td>
       <td>${terrainCellHtml(entry)}</td>
-      <td>${ncSpan(entry.cout)}</td>
+      <td>${priceBadgeHtml(entry.prix) || `<span class="nc">n.c.</span>`}</td>
       <td>${liensCellHtml(entry)}</td>`;
     // Terrain → map fly-to: rows are rebuilt on every render, bind per row
     const terrainBtn = tr.querySelector(".terrain-link");
@@ -2980,12 +3463,59 @@ function nextGameSiteChipHtml(entry) {
   return `<a class="ng-site-chip" href="${escapeHtml(url)}" target="_blank" rel="noopener">site ↗</a>`;
 }
 
+/** The tracked game's state lines — shared by the card (renderNextGame) and
+ *  the detail dialog: cancellation banner, snapshot note, « Vérifié … » age
+ *  (+ the previous snapshot's figures as a compact delta reminder), the
+ *  failed-run warn and the next-fetch line (unconfigured / disabled / next
+ *  instant / daily HH:MM — exactly one renders). Everything comes from the
+ *  cached GET payload; no value is ever invented. */
+function trackedStateLinesHtml(ng) {
+  const snap = ng?.snapshot || null;
+  const cancelled = snap && typeof snap.cancelled === "string" && snap.cancelled.trim() !== ""
+    ? `<p class="ng-cancelled">⚠️ Partie annulée — ${escapeHtml(snap.cancelled)}</p>` : "";
+  const note = snap && typeof snap.note === "string" && snap.note.trim() !== ""
+    ? `<p class="ng-note">Note&nbsp;: ${escapeHtml(snap.note)}</p>` : "";
+  let verified = "";
+  const fetchedMs = snap ? timestampMs(snap.fetchedAt) : null;
+  if (snap && fetchedMs !== null) {
+    const rel = escapeHtml(relativeTimestamp(Date.now() - fetchedMs, -1));
+    const prev = Array.isArray(ng?.snapshots) ? ng.snapshots[1] : null;
+    const prevFig = prev ? playersFigureText(prev) : null;
+    const delta = prevFig ? ` (avant : ${prevFig})` : "";
+    verified = `<p class="ng-verified">Vérifié ${rel}${delta}</p>`;
+  }
+  // Failed fetch: the last run's non-ok outcome is surfaced honestly (the
+  // bookkeeping lives in the private store — the line names it in French)
+  let failed = "";
+  const lr = ng?.fetch?.lastRun;
+  if (lr && typeof lr.outcome === "string" && lr.outcome !== "ok") {
+    const atMs = typeof lr.at === "string" ? timestampMs(lr.at) : null;
+    const rel = atMs !== null ? ` ${escapeHtml(relativeTimestamp(Date.now() - atMs, -1))}` : "";
+    failed = `<p class="ng-warn">Dernière vérification en échec (${escapeHtml(lr.outcome)})${rel}</p>`;
+  }
+  // Next fetch line: exactly one of next-instant / disabled / unconfigured
+  let next = "";
+  if (!agentConfigured) {
+    next = `<p class="ng-next">Agent non configuré — aucune vérification automatique.</p>`;
+  } else {
+    const f = ng?.fetch || {};
+    if (f.schedule && f.schedule.disabled === true) {
+      next = `<p class="ng-next">Vérification quotidienne désactivée.</p>`;
+    } else if (f.nextFetchAt) {
+      next = `<p class="ng-next">Prochaine vérification&nbsp;: ${escapeHtml(formatTimestamp(f.nextFetchAt))}</p>`;
+    } else if (f.schedule && typeof f.schedule.time === "string") {
+      next = `<p class="ng-next">Prochaine vérification&nbsp;: chaque jour à ${escapeHtml(f.schedule.time)}</p>`;
+    }
+  }
+  return cancelled + note + verified + failed + next;
+}
+
 /** The nextgame card (#next-game, home page) — three render states:
  *  1. hidden (REMOTE_MODE / no payload / no selection): the calendar's
  *     « Je jouerai ici » buttons are the entry point;
  *  2. slim aged-past card (the selected date went by since selection);
- *  3. full card: title row + facts grid + players + fetch bookkeeping +
- *     source + the retire / edit-source actions.
+ *  3. full card: title row + facts grid + chips + players + fetch
+ *     bookkeeping + source + the retire / edit-source actions.
  *  Everything renders from the cached GET payload + the shared data —
  *  display only, every value escaped, n.c.-values greyed (ncSpan). */
 function renderNextGame() {
@@ -3005,7 +3535,6 @@ function renderNextGame() {
   // are never deleted, but the payload must survive it)
   const entry = (state.data[sel.region] || []).find((e) => e.id === sel.entryId) || null;
   const nom = entry?.nom || sel.nom || sel.entryId;
-  const commune = entry ? entry.commune : sel.commune;
   const headHtml = (siteChip) => `
     <div class="ng-head">
       <h2>Ma prochaine partie</h2>
@@ -3030,67 +3559,21 @@ function renderNextGame() {
     return;
   }
 
-  // State 3 — active selection: facts grid (only rows with values)
-  const facts = [];
-  facts.push(["Date", `${escapeHtml(formatDate(sel.eventDate))} <span class="ng-rel">(${escapeHtml(relativeDate(sel.eventDate))})</span>`]);
-  if (commune) facts.push(["Commune", ncSpan(commune)]);
-  if (entry?.terrain) facts.push(["Terrain", ncSpan(entry.terrain)]);
-  if (entry?.distance) {
-    const zoneTag = nearestZoneTag(entry.coords); // same annotation as the table's Distance cells
-    facts.push(["Distance", `${ncSpan(entry.distance)}${zoneTag ? ` <span class="ev-zone">${escapeHtml(zoneTag)}</span>` : ""}`]);
-  }
-  if (entry?.cout) facts.push(["Coût", ncSpan(entry.cout)]);
-  if (entry?.frequence) facts.push(["Fréquence", ncSpan(entry.frequence)]);
-  const factsHtml = facts
-    .map(([label, value]) => `<div class="ng-label">${escapeHtml(label)}</div><div class="ng-value">${value}</div>`)
-    .join("");
+  // State 3 — active selection. The card's game is the entry's event
+  // matching the selection date when the data still carries it; facts and
+  // chips render with the event → entry precedence. When the cache lost the
+  // entry, a minimal view built from the selection keeps the Date + Commune
+  // lines (and when the data lost the date, the selection's date stands
+  // alone — lieu/times/prix simply have nothing to render from).
+  const event = (entry?.events || []).find((e) => e.date === sel.eventDate) || { date: sel.eventDate };
+  const viewEntry = entry || { commune: sel.commune };
+  const factsHtml = gameFactsHtml(viewEntry, event);
+  const chipsHtml = gameChipsHtml(viewEntry, event, { weather: true });
 
-  // Players line: the snapshot's value, or n.c. + a status note while the
-  // first fetch hasn't landed (the agent state never blocks the card)
+  // Players line: the snapshot's typed numbers with their gauge, or the
+  // n.c. convention + the status note while the first fetch hasn't landed
   const snap = ng.snapshot || null;
-  const players = typeof snap?.players === "string" && snap.players.trim() !== "" ? snap.players : null;
-  let playersHtml;
-  if (players !== null) {
-    playersHtml = ncSpan(players);
-  } else {
-    playersHtml = `<span class="nc">n.c.</span>`;
-    let note = "";
-    if (!agentConfigured) {
-      note = "agent non configuré";
-    } else {
-      const f = ng.fetch || {};
-      if (f.nextFetchAt) note = `première vérification : ${formatTimestamp(f.nextFetchAt)}`;
-      else if (f.schedule && f.schedule.disabled !== true && typeof f.schedule.time === "string") {
-        note = `première vérification : chaque jour à ${f.schedule.time}`;
-      } else {
-        note = "première vérification en attente";
-      }
-    }
-    playersHtml += ` <span class="ng-players-note">${escapeHtml(note)}</span>`;
-  }
-
-  // Verified line: the latest snapshot's age + the previous players as a
-  // compact delta reminder (a vanished entry or a single snapshot stays clean)
-  let verifiedHtml = "";
-  const fetchedMs = snap ? timestampMs(snap.fetchedAt) : null;
-  if (snap && fetchedMs !== null) {
-    const rel = escapeHtml(relativeTimestamp(Date.now() - fetchedMs, -1));
-    const prev = Array.isArray(ng.snapshots) ? ng.snapshots[1] : null;
-    const delta = prev && typeof prev.players === "string" && prev.players.trim() !== ""
-      ? ` (avant : ${escapeHtml(prev.players)})`
-      : "";
-    verifiedHtml = `<p class="ng-verified">Vérifié ${rel}${delta}</p>`;
-  }
-
-  // Failed fetch: the last run's non-ok outcome is surfaced honestly (the
-  // bookkeeping lives in the private store — the card names it in French)
-  let failedHtml = "";
-  const lr = ng.fetch?.lastRun;
-  if (lr && typeof lr.outcome === "string" && lr.outcome !== "ok") {
-    const atMs = typeof lr.at === "string" ? timestampMs(lr.at) : null;
-    const rel = atMs !== null ? ` ${escapeHtml(relativeTimestamp(Date.now() - atMs, -1))}` : "";
-    failedHtml = `<p class="ng-warn">Dernière vérification en échec (${escapeHtml(lr.outcome)})${rel}</p>`;
-  }
+  const playersValue = playersHtml(snap, { agentConfigured, nextFetch: ng.fetch || null });
 
   // Source link (https only client-side — the backend validates the rest)
   const sourceUrlRaw = snap?.sourceUrl || sel.sourceUrl || null;
@@ -3098,33 +3581,13 @@ function renderNextGame() {
     ? `<p class="ng-source"><a href="${escapeHtml(sourceUrlRaw)}" target="_blank" rel="noopener">Voir la source ↗</a></p>`
     : "";
 
-  // Next fetch line: exactly one of next-instant / disabled / unconfigured
-  let nextHtml = "";
-  if (!agentConfigured) {
-    nextHtml = `<p class="ng-next">Agent non configuré — aucune vérification automatique.</p>`;
-  } else {
-    const f = ng.fetch || {};
-    if (f.schedule && f.schedule.disabled === true) {
-      nextHtml = `<p class="ng-next">Vérification quotidienne désactivée.</p>`;
-    } else if (f.nextFetchAt) {
-      nextHtml = `<p class="ng-next">Prochaine vérification&nbsp;: ${escapeHtml(formatTimestamp(f.nextFetchAt))}</p>`;
-    } else if (f.schedule && typeof f.schedule.time === "string") {
-      nextHtml = `<p class="ng-next">Prochaine vérification&nbsp;: chaque jour à ${escapeHtml(f.schedule.time)}</p>`;
-    }
-  }
-
   section.innerHTML = `
     <div class="ng-card">
       ${headHtml(true)}
       <div class="ng-facts">${factsHtml}</div>
-      <p class="ng-players">Joueurs&nbsp;: ${playersHtml}</p>
-      ${snap && typeof snap.cancelled === "string" && snap.cancelled.trim() !== ""
-        ? `<p class="ng-cancelled">⚠️ Partie annulée — ${escapeHtml(snap.cancelled)}</p>` : ""}
-      ${snap && typeof snap.note === "string" && snap.note.trim() !== ""
-        ? `<p class="ng-note">Note&nbsp;: ${escapeHtml(snap.note)}</p>` : ""}
-      ${verifiedHtml}
-      ${failedHtml}
-      ${nextHtml}
+      ${chipsHtml}
+      <p class="ng-players">Joueurs&nbsp;: ${playersValue}</p>
+      ${trackedStateLinesHtml(ng)}
       ${sourceHtml}
       <div class="ng-actions">
         <button type="button" id="ng-clear-btn" class="agent-run-btn ng-danger">Retirer la sélection</button>
@@ -3138,6 +3601,9 @@ function renderNextGame() {
       </div>
     </div>`;
   bindNextGameCardActions();
+  // The chips row may carry a météo placeholder: fill it (cheap no-op when
+  // the venue has no coords — the scan finds no [data-w-lat] node)
+  void populateWeatherChips();
 }
 
 /** One-time-per-render bindings of the card's actions. */
@@ -3290,7 +3756,9 @@ function showPickMsg(cardEl, msg) {
  *  sourceUrl (when one exists — omitted otherwise, the absent key keeps
  *  whatever the server stored). Selection errors surface inside the
  *  picked card, 401 mirrors saveSchedule's phrasing; the server's French
- *  400/404 messages (validation, past-date) flow through unchanged. */
+ *  400/404 messages (validation, past-date) flow through unchanged.
+ *  Returns true once the selection took (the open detail dialog uses it to
+ *  refresh; other callers may ignore). */
 async function selectNextGame(region, entry, eventDate, cardEl, btn) {
   const payload = { region, entryId: entry.id, eventDate };
   const sourceUrl = firstHttpLienUrl(entry);
@@ -3320,13 +3788,149 @@ async function selectNextGame(region, entry, eventDate, cardEl, btn) {
   // The card node may have been replaced meanwhile (a filter change re-renders
   // the whole timeline): re-enable only a still-connected button
   if (!picked && btn && btn.isConnected) btn.disabled = false;
-  if (!picked) return;
+  if (!picked) return picked;
   // Authoritative re-sync (fetch bookkeeping incl. the snapshot reset the
   // server performed when the game changed); fall back to the POST's
   // selection when the re-GET fails
   if (!(await reloadNextGame()) && body?.selection) mergeSelectionIntoCache(body.selection);
   renderHero();   // the picked card re-renders: chip + « Sélectionnée »
   renderNextGame();
+  // Detail dialog open on THIS game: refresh its body in place (« Ma prochaine
+  // partie » chip, « Sélectionnée » disabled CTA, the players block now backed
+  // by the fetch bookkeeping). The failure paths above never touch the dialog
+  // — an injected pick-error message survives until the operator closes it.
+  const ev = currentGameEvent;
+  if (document.getElementById("info-dialog")?.open && ev
+    && ev.region === region && ev.entry?.id === entry.id && ev.date === eventDate) {
+    openGameModal(ev); // showModal is a no-op while open: the body re-renders in place
+  }
+  return picked;
+}
+
+/* ------------------------------ « Détail d'une partie » dialog ------------------------------ */
+
+/* The calendar cards open the shared #info-dialog on ONE event — the body is
+ * rebuilt fresh on every open/re-render (openInfoModal wipes the innerHTML
+ * wholesale, so old listeners die with their nodes). REMOTE_MODE works too:
+ * the dialog shows weather + the entry link, while the pick CTA (a POST
+ * channel) and the tracked players block stay absent. */
+
+/** The event the game-detail dialog currently shows ({...event, region,
+ *  entry}), or null once the dialog closed — lets selectNextGame refresh
+ *  the open dialog after a successful pick without re-rendering a panel
+ *  that is no longer on screen. */
+let currentGameEvent = null;
+
+/** Dialog title: the association's name + the compact French date
+ *  (« sam. 24 oct. », "2026"-style year appended when ≠ current year) — the
+ *  openInfoModal contract sets it through textContent (no escaping path). */
+function gameDialogTitle(ev) {
+  return `${ev.entry.nom} — ${formatShortDate(ev.date)}`;
+}
+
+/** Compact « Liens » line of the dialog: the association's channels with the
+ *  same hardening as every site link surface — isLinkable guards the scheme
+ *  (a javascript: URL from the data would never become clickable), only
+ *  http(s) opens in a new tab, and a null-url lien renders grey and
+ *  non-clickable (« aucun canal public » title), its French label kept. */
+function gameDialogLiensHtml(entry) {
+  const liens = entry?.liens || [];
+  if (liens.length === 0) return "";
+  const bits = liens.map((l) =>
+    isLinkable(l?.url)
+      ? `<a href="${escapeHtml(l.url)}"${/^https?:/i.test(l.url) ? ` target="_blank" rel="noopener"` : ""}>${escapeHtml(l.texte)}</a>`
+      : `<span class="nc lien-null" title="aucun canal public">${escapeHtml(l?.texte)}</span>`
+  );
+  return `<p class="ng-liens">Liens&nbsp;: ${bits.join(" · ")}</p>`;
+}
+
+/** The « Joueurs » line of the dialog: the tracked players value for the
+ *  SELECTED game (the state lines follow separately), or a muted italic
+ *  note — the daily fetch follows the selected game only, so an untracked
+ *  game must not suggest one exists. */
+function gameDialogPlayersHtml(picked) {
+  if (!picked) {
+    return `<p class="ng-players ng-muted">Joueurs&nbsp;: <span class="nc">n.c.</span> <span class="ng-players-note">Suivi quotidien de la partie sélectionnée uniquement.</span></p>`;
+  }
+  const ng = state.nextGame;
+  const playersValue = playersHtml(ng?.snapshot || null, { agentConfigured, nextFetch: ng?.fetch || null });
+  return `<p class="ng-players">Joueurs&nbsp;: ${playersValue}</p>`;
+}
+
+/** Body of the game-detail dialog: the date line (with the « Ma prochaine
+ *  partie » chip when the tracker selects THIS game — the title already
+ *  carries the entry name, so the body never repeats it), the game chips
+ *  (météo pill included), the facts grid, the players line (+ the tracked
+ *  state lines when tracked), the event note, the Liens line and the action
+ *  row: the pick CTA (same-origin deploys, upcoming games only — already
+ *  selected games show the disabled « Sélectionnée » marker), the entry
+ *  link (closes + scrolls to the table row) and the source link (https
+ *  only, tracked games only, snapshot refinement winning over the seed).
+ *  Every data value escapes; every attribute interpolates a static string
+ *  or a validated, still-escaped data value. */
+function gameDialogBodyHtml(ev) {
+  const entry = ev.entry;
+  const picked = nextGameMatches(ev);
+
+  const ng = picked ? state.nextGame : null;
+  const sourceUrlRaw = ng ? (ng.snapshot?.sourceUrl || ng.selection?.sourceUrl || null) : null;
+  const sourceHtml = sourceUrlRaw && /^https:/i.test(sourceUrlRaw)
+    ? `<a class="agent-run-btn" href="${escapeHtml(sourceUrlRaw)}" target="_blank" rel="noopener">Voir la source ↗</a>`
+    : "";
+
+  const actions = [];
+  if (!REMOTE_MODE && !isPast(ev.date)) {
+    actions.push(picked
+      ? `<button type="button" class="agent-run-btn ng-pick-btn pick-cta" disabled title="Sélection en cours de suivi">Sélectionnée</button>`
+      : `<button type="button" class="agent-run-btn ng-pick-btn pick-cta">Je jouerai ici</button>`);
+  }
+  actions.push(`<button type="button" class="agent-run-btn game-fiche-btn">Voir la fiche de l'association</button>`);
+  if (sourceHtml) actions.push(sourceHtml);
+
+  return `<div class="game-detail">
+    <p class="ng-date">${escapeHtml(formatDate(ev.date))} <span class="ng-rel">(${escapeHtml(relativeDate(ev.date))})</span>${picked ? ` <span class="ng-chip">Ma prochaine partie</span>` : ""}</p>
+    ${gameChipsHtml(entry, ev, { weather: true })}
+    <div class="ng-facts">${gameFactsHtml(entry, ev, { includeDate: false })}</div>
+    ${gameDialogPlayersHtml(picked)}
+    ${ev.note ? `<p class="ng-note">${escapeHtml(ev.note)}</p>` : ""}
+    ${picked ? trackedStateLinesHtml(ng) : ""}
+    ${gameDialogLiensHtml(entry)}
+    <div class="ng-actions">${actions.join("")}</div>
+  </div>`;
+}
+
+/** Fresh listener bindings of the freshly-rendered dialog body — re-created
+ *  on EVERY render (a render wipes the body nodes, so nothing accumulates).
+ *  The pick CTA routes through selectNextGame with the .game-detail wrapper
+ *  as cardEl: showPickMsg injects its status line inside the dialog, right
+ *  after the button. */
+function bindGameDialogBody(ev) {
+  const wrapper = document.querySelector("#info-dialog .game-detail");
+  if (!wrapper) return;
+  const pick = wrapper.querySelector(".ng-pick-btn.pick-cta");
+  if (pick && !pick.disabled) {
+    pick.addEventListener("click", () => {
+      pick.disabled = true; // one POST per body render (re-enabled on failure)
+      void selectNextGame(ev.region, ev.entry, ev.date, wrapper, pick);
+    });
+  }
+  wrapper.querySelector(".game-fiche-btn")?.addEventListener("click", () => {
+    // Animated exit, like ✕/backdrop/Esc; the row scroll starts immediately
+    // (running under the fading backdrop is accepted)
+    closeAnimated(document.getElementById("info-dialog"));
+    scrollToEntry(ev.region, ev.entry.id);
+  });
+}
+
+/** Opens the game-detail dialog for one event {...event, region, entry}
+ *  (the shape eventCard builds). Reused by selectNextGame's success path to
+ *  re-render the open body in place — showModal is a no-op while the dialog
+ *  is already open, and openInfoModal cancels any pending animated exit. */
+function openGameModal(ev) {
+  currentGameEvent = ev;
+  openInfoModal(gameDialogTitle(ev), gameDialogBodyHtml(ev));
+  bindGameDialogBody(ev);
+  void populateWeatherChips();
 }
 
 /* « Vérification quotidienne de ma prochaine partie » editor (agent page) —

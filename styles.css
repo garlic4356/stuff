@@ -294,6 +294,15 @@ html.nav-open .nav-panel { transform: none; visibility: visible; }
 .event-card .ev-orga { font-size: .95rem; margin-top: .15rem; font-weight: 600; }
 .event-card .ev-lieu, .event-card .ev-note { font-size: .8rem; color: var(--text-dim); }
 .event-card .ev-note { font-style: italic; }
+/* Game chips of a calendar card (horaire / prix / répliques) — compact pill
+   sizes; the pill base styles live in the tracked-card block below */
+.ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-top: .4rem;
+}
+.ev-chips .ng-chip-pill { font-size: .72rem; padding: .05rem .5rem .05rem .4rem; }
 /* Zone tag shares ev-region's typography minus the uppercase transform (sentence case);
    the unified table's Distance cells carry the same annotation */
 .event-card .ev-region, .event-card .ev-zone, .entry-row .ev-zone { font-size: .7rem; color: var(--text-dim); letter-spacing: .05em; }
@@ -506,7 +515,37 @@ td.cell-nom a { font-weight: 600; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
   font-size: .85rem; /* table-consistent body typography */
 }
-#info-dialog::backdrop { background: rgba(10, 12, 7, .6); }
+/* Backdrop: dark veil + a blurred view of the page behind (prefixed prop —
+   Safari; without support the veil alone remains, a clean degrade), fading
+   in with the panel (200 ms). */
+#info-dialog::backdrop {
+  background: rgba(10, 12, 7, .6);
+  backdrop-filter: blur(7px) saturate(.9) brightness(.92);
+  -webkit-backdrop-filter: blur(7px) saturate(.9) brightness(.92);
+  animation: info-backdrop-in .2s ease-out;
+}
+/* Entrance: rise + slight scale + fade (~260 ms soft ease) — shared by every
+   info modal (statut, prochaines parties, détail de partie). */
+#info-dialog {
+  animation: info-dialog-in .26s cubic-bezier(.22, .9, .32, 1.05);
+}
+@keyframes info-dialog-in {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes info-backdrop-in { from { opacity: 0; } }
+/* Exit driven by app.js (.closing set before the real close(), which fires
+   on animationend — 260 ms timer + reduced-motion bypass keep it safe). */
+#info-dialog.closing { animation: info-dialog-out .16s ease-in forwards; pointer-events: none; }
+#info-dialog.closing::backdrop { animation: info-backdrop-out .16s ease-in forwards; }
+@keyframes info-dialog-out {
+  to { opacity: 0; transform: translateY(10px) scale(.97); }
+}
+@keyframes info-backdrop-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #info-dialog, #info-dialog::backdrop,
+  #info-dialog.closing, #info-dialog.closing::backdrop { animation: none; }
+}
 .info-dialog-head {
   display: flex;
   align-items: flex-start;
@@ -547,8 +586,70 @@ td.cell-nom a { font-weight: 600; }
 .ev-detail .d { font-weight: 600; color: var(--accent-bright); white-space: nowrap; }
 .ev-detail li.soon, .ev-detail li.soon .ev-rel { color: #b8d06a; }
 .ev-detail li.soon .d { color: #b8d06a; }
+/* Per-event fields line (🕘 horaire · ⚡ puissance · 💶 prix · 🛡 répliques)
+   and the note row of the « Prochaines parties » modal rows */
+.ev-detail .ev-fields { margin-top: .2rem; font-size: .78rem; color: var(--text-dim); }
+.ev-detail .ev-note-row { margin-top: .15rem; font-size: .78rem; color: var(--text-dim); font-style: italic; }
 /* The association's free-text prochaines pointer (grey block, labeled) */
 .info-dialog-body .ev-prochaines-info { margin-top: .6rem; color: var(--text-dim); }
+
+/* ---------- Game detail dialog body (clic on a calendar card) ---------- */
+/* The « détail d'une partie » body renders inside the shared info dialog
+   through the .game-detail wrapper: the same ng-* vocabulary as the tracked
+   card, plus the Liens line and the action row. */
+.game-detail .ng-date {
+  margin: 0 0 .4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+/* The « Ma prochaine partie » marker: same chip language as the calendar card */
+.game-detail .ng-chip {
+  display: inline-block;
+  padding: .05rem .55rem;
+  border-radius: 999px;
+  background: rgba(122, 139, 63, .18);
+  border: 1px solid var(--accent);
+  color: #b8d06a;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+/* Compact Liens line: null-url liens grey + non-clickable, French label kept */
+.game-detail .ng-liens {
+  margin: .55rem 0 .2rem;
+  font-size: .84rem;
+  color: var(--text-dim);
+}
+.game-detail .ng-liens a { word-break: break-word; }
+.game-detail .lien-null {
+  border-bottom: 1px dotted var(--border);
+  cursor: not-allowed;
+}
+/* Select CTA: the accent-picked variant of the run-button pill; the disabled
+   « Sélectionnée » state keeps the accent instead of the generic 45 % dim */
+.agent-run-btn.pick-cta {
+  border-color: var(--accent);
+  background: rgba(122, 139, 63, .16);
+  color: var(--accent-bright);
+}
+.agent-run-btn.pick-cta:disabled {
+  opacity: .7;
+  border-color: rgba(163, 185, 85, .55);
+  background: rgba(122, 139, 63, .1);
+  color: var(--accent-bright);
+}
+/* « Voir la source ↗ » renders as the same pill (an <a> carrying it) */
+a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: none; }
+/* Untracked-game players line: the muted italic « suivi » note */
+.game-detail .ng-players.ng-muted {
+  font-weight: 400;
+  color: var(--text-dim);
+  font-style: italic;
+}
+.game-detail .ng-players.ng-muted .ng-players-note { font-style: italic; }
 
 /* ---------- Agent status pill (header, every page) ---------- */
 /* Same visual family as .badge: rounded, panel background, thin border. */
@@ -881,6 +982,75 @@ td.cell-nom a { font-weight: 600; }
   font-size: .8rem;
 }
 .ng-source-edit input:focus { outline: 1px solid var(--accent); }
+
+/* ---------- Game chips, price badge, players gauge (tracked card +
+   calendar cards + modal rows; ported from the approved cards prototype) ---------- */
+/* Head chip row of the tracked card (horaire, puissance, prix, répliques) */
+.ng-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: 0 0 .55rem;
+}
+.ng-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .78rem;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  border-radius: 999px;
+  padding: .1rem .6rem .1rem .45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ng-chip-pill .ic { flex: 0 0 auto; font-size: .85rem; }
+/* Réplique-rule chip: the amber liseré marks a game-level constraint */
+.ng-chip-pill.rule { border-color: rgba(210, 148, 34, .55); background: rgba(210, 148, 34, .1); }
+/* n.c. values inside a chip keep the greyed convention */
+.ng-chip-pill .nc { color: #6b6f5e; font-style: italic; }
+/* Météo pill: the loading placeholder (wx-txt filled by populateWeatherChips),
+   then the filled state; a failed fetch degrades to the muted dashed chip */
+.ng-chip-pill.weather .wx-txt { color: var(--text); }
+.ng-chip-pill.weather.wx-fail { color: var(--text-dim); border-style: dashed; }
+/* Beyond the Open-Meteo horizon: the muted dashed pointer pill */
+.ng-chip-pill.off { color: var(--text-dim); border-style: dashed; }
+/* Price (tarif joueur équipé): bold badge + the optional detail line under it */
+.prix-badge {
+  display: inline-block;
+  font-weight: 700;
+  font-size: .9rem;
+  color: var(--accent-bright);
+  border: 1px solid rgba(163, 185, 85, .5);
+  background: rgba(122, 139, 63, .12);
+  border-radius: 999px;
+  padding: .02rem .55rem;
+}
+.prix-detail { display: block; color: var(--text-dim); font-size: .78rem; }
+/* Players: the « complet » tag + the registered/capacity gauge */
+.ng-full {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--rouge);
+  border: 1px solid rgba(193, 74, 58, .55);
+  border-radius: 4px;
+  padding: 0 .3rem;
+}
+.gauge {
+  display: inline-block;
+  width: 96px;
+  height: 8px;
+  margin-left: .4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  vertical-align: baseline;
+}
+.gauge .fill { display: block; height: 100%; background: var(--accent); }
+.gauge .fill.unknown { width: 100%; opacity: .15; }
+.gauge.full .fill { background: var(--rouge); }
 
 /* Calendar-card marker + pick button (« Je jouerai ici ») — rendered inside
    the .event-card anchor; the button handler stops propagation so a click
