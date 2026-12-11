@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastVerified": "2026-12-09",
+    "lastVerified": "2026-12-11",
     "manualFields": [
       "cout"
     ]
@@ -18,6 +18,10 @@
           "url": "https://www.facebook.com/profile.php?id=100076933087146"
         },
         {
+          "texte": "Inscription (SumUp, QR de l'affiche 13/12)",
+          "url": "https://pay.sumup.com/b2c/QN7TCI4F"
+        },
+        {
           "texte": "Topic France-Airsoft",
           "url": "https://www.france-airsoft.fr/forum/index.php?showtopic=219210"
         }
@@ -28,7 +32,7 @@
       ],
       "type": "Asso 1901 · 01/03/2021 (W353021572)",
       "distance": "~30 min",
-      "statutDetail": "profil Facebook « Conceptairsoft Iffendic » (671 amis) relu connecté le 09/12/2026 : post de tête = « Conceptairsoft Iffendic updated his profile picture » (creation_time du DOM = 07/12/2026 19h48 UTC — changement de photo de profil, ni annonce ni annulation de partie) ; le RETEX du 30/11/2026 (20h38 UTC) atteste toujours la dominicale du 29/11 JOUÉE ; l'affiche de la partie spéciale Noël du 13/12/2026 (postée le 23/11 à 20h15 UTC) reste l'annonce en vigueur — aucune annulation constatée au mur relu le 09/12 ; base Airsoft XP relue le 09/12 : aucune fiche pour cette asso",
+      "statutDetail": "profil Facebook « Conceptairsoft Iffendic » (672 amis) relu connecté le 10/12/2026 : post de tête (creation_time du DOM 18/11/2026 07h43Z ; légende devenue « Dernière partie de l'année,, » — le post est ré-édité à chaque annonce) affiche l'affiche complète de la partie du 13/12 relevée par capture : PAF 10 €, places limitées, paiement obligatoire avant participation, ouverture 8h30, chrony 9h00, début 9h45, scénario festif et surprises, vente de répliques d'occasion, adresse « Le Landier des Pagourais, 35750 Iffendic » ; restauration sur place à réserver (panini, gaufres) ; QR d'inscription décodé le 10/12 : lien SumUp https://pay.sumup.com/b2c/QN7TCI4F (page lue : « Veuillez payer 10 € à CONCEPT AIRSOFT — Passe une journée spéciale Noël », paiement CB/GPay en tant qu'invité avec NOM COMPLET saisi — c'est la liste des payeurs qui constitue le registre : AUCUN compteur public) ; RECHERCHE APPROFONDIE du nombre d'inscrits le 10/12 : 2 réactions et zéro commentaire au post, pas d'événement FB, aucune fiche XP, groupe « Airsoft Bretagne (Pas de Vente) » sans repost (recherches iffendic et trémelin), topic France-Airsoft inaccessible (rendu impossible / archive HS) — l'effectif n'est connu QUE des organisateurs (Messenger au profil ou +33 6 70 55 79 09 affiché) ; RETEX du 30/11/2026 (20h38 UTC) atteste la dominicale du 29/11 JOUÉE ; tombola du 13/12 : cartes à gratter ; base XP relue le 09/12 : aucune fiche",
       "frequence": "~2 week-ends/mois",
       "prochaines": "Suivantes via Facebook",
       "terrain": "Forêt + bâtiments (vestiaires, eau, BBQ) · stand 55 m · chrony · recharge HPA/LiPo",
@@ -47,7 +51,7 @@
         {
           "date": "2026-12-13",
           "lieu": "Iffendic (Lac de Trémelin)",
-          "note": "Partie spéciale Noël — affiche « À l'occasion de notre partie spéciale Noël le Dimanche 13 décembre 2026 », avec vente de répliques d'airsoft neuves et d'occasion sur place (post vidéo du profil publié le 23/11/2026 à 20h15, affiche relue au mur le 25/11)"
+          "note": "Partie spéciale Noël (affiche relue par capture le 10/12/2026 sur le post de tête, légende « Dernière partie de l'année,, ») : PAF 10 €, PLACES LIMITÉES, paiement obligatoire avant participation (QR de paiement), ouverture du terrain 8h30, chrony 9h00, début de partie 9h45 ; scénario festif et surprises, vente de répliques d'occasion sur place ; adresse affichée « Le Landier des Pagourais, 35750 Iffendic » ; restauration sur place à réserver (panini jambon-fromage, gaufres) ; affiche initialement postée le 23/11/2026 à 20h15 ; INSCRIPTIONS NON PUBLIQUES (paiement avant par QR) — aucun compteur public au relevé du 10/12 (2 réactions au post, aucun commentaire, pas d'événement FB, pas de fiche XP, pas de registre) ; tombola « cartes à gratter » annoncée au mur (post relu le 10/12)"
         }
       ],
       "coords": {
@@ -287,7 +291,7 @@
       ],
       "type": "Asso · bureau de 5 bénévoles · groupes GIL & GOR",
       "distance": "~1h20–1h30 (limite sud)",
-      "statutDetail": "agenda ath-airsoft.fr/agenda relu le 02/12/2026 : la seule partie affichée à venir est la FLEX « ouvert aux débutants » du 05/12/2026 (lien d'inscription disponible 15 jours avant chaque partie sur HelloAsso) ; la FLEX du 29/11/2026 n'est plus affichée après la date (déroulement non confirmable) ; aucun ajout depuis le relevé du 18/11",
+      "statutDetail": "agenda ath-airsoft.fr/agenda relu le 11/12/2026 : PLUS AUCUNE partie affichée — la FLEX du 05/12/2026 n'y figure plus et aucune date nouvelle n'est publiée ; la page annonce le cycle « UN PLANNING TOUS LES 6 MOIS : deux sessions de publication, l'une en janvier, l'autre en juillet/août » (prochain relevé public attendu avec la publication de janvier) ; la page renvoie à la FAQ et à la page générique HelloAsso (aucun lien de billetterie d'événement affiché) ; page HelloAsso de l'asso inaccessible le 11/12/2026 (défi anti-bot « Instant », aucune action en cours consultable) ; la FLEX du 29/11 n'était plus affichée au relevé du 02/12",
       "frequence": "2 événements/mois (sam./dim. alternés), 30 joueurs max",
       "terrain": "1 ha · village CQB bois · safe zone",
       "cout": "10 €/journée (ext.) · 30 €/an illimité",
@@ -310,12 +314,12 @@
         {
           "date": "2026-11-29",
           "lieu": "La Chapelle-Heulin",
-          "note": "FLEX — ouvert aux débutants — passée ; PLUS affichée à l'agenda relu le 02/12/2026 (déroulement non confirmable)"
+          "note": "FLEX — passée ; PLUS affichée à l'agenda relu le 02/12/2026 (déroulement non confirmable)"
         },
         {
           "date": "2026-12-05",
           "lieu": "La Chapelle-Heulin",
-          "note": "FLEX — ouvert aux débutants (seule partie à venir affichée à l'agenda relu le 02/12/2026)"
+          "note": "FLEX — passée ; PLUS affichée à l'agenda relu le 11/12/2026 (déroulement non confirmable)"
         }
       ],
       "coords": {
@@ -587,6 +591,10 @@
           "url": "https://www.facebook.com/p/BSC-Airsoft-61559407748565/"
         },
         {
+          "texte": "Billetterie HelloAsso (journée caritative du 12/12)",
+          "url": "https://www.helloasso.com/associations/black-schtroumpfs-company/evenements/bsc-journee-caritative-pour-les-restos-du-coeur"
+        },
+        {
           "texte": "Fiche RNA (Assoce.fr)",
           "url": "https://assoce.fr/waldec/W442029485/BLACK-SCHTROUMPFS-COMPANY"
         }
@@ -599,15 +607,15 @@
       ],
       "type": "Asso 1901 · 27/04/2024 (W442029485)",
       "distance": "~1h30",
-      "statutDetail": "page Facebook publique « BSC Airsoft » relue le 09/12/2026 (454 abonnés, description « jouant sur un terrain à Saffré et un terrain à Héric ») : NOUVEAU post de tête créé le 04/12/2026 à 20h52 UTC (creation_time) — « Suite des photos faites par Cover Harry · Encore merci » (contenu photographique, pas une annonce de partie) ; en dessous, le post du 20/11 (« Merci Viking pour cette photo!!! Une belle rencontre avec votre asso ! ») reste en place (appui de l'indice de session du 14/11, déroulement sans confirmation) ; la journée BSC + Licorne N.R.V du 12/12/2026 (partie caritative + collecte de jouets) reste validée côté Licorne (Discord relu le 09/12 : thread « 12 Décembre partie Bsc + AG licorne N.R.V » barré ✅ avec activité du jour) ; invitations/inscriptions via Discord",
+      "statutDetail": "page Facebook publique « BSC Airsoft » relue le 09/12/2026 (454 abonnés, description « jouant sur un terrain à Saffré et un terrain à Héric ») : post de tête créé le 04/12/2026 à 20h52 UTC (creation_time) — « Suite des photos faites par Cover Harry · Encore merci » (contenu photographique, pas une annonce de partie) ; le post du 20/11 (« Merci Viking pour cette photo!!! Une belle rencontre avec votre asso ! ») reste en dessous (appui de l'indice de session du 14/11, déroulement sans confirmation) ; la journée BSC + Licorne N.R.V du 12/12/2026 (partie caritative + collecte de jouets) reste validée côté Licorne (Discord relu le 11/12 : thread « 12 Décembre ✅ » avec 112 messages, rappel de réservation le matin même) ; billetterie HelloAsso « BSC journée caritative pour les Restos du Coeur » lue le 11/12/2026 (lien partagé dans le thread Licorne — JSON-LD HelloAsso : 12/12/2026 8h30-17h30, La Gautraie Saffré, 3 € adhérent BSC / 6 € extérieur, adhésion 2027 possible durant la journée, pas de SoldOut à la lecture) ; invitations/inscriptions via Discord",
       "frequence": "n.c.",
       "prochaines": "Calendrier des parties publié sur Facebook · confirmations sur le salon Discord « Partie BSC »",
-      "terrain": "Terrains privés — hameau de Grand Lande, Saffré (44390) ; terrain à Héric",
+      "terrain": "Terrains privés — La Gautraie (situé affiché de la billetterie du 12/12) et hameau de Grand Lande, Saffré ; terrain à Héric",
       "events": [
         {
           "date": "2026-12-12",
           "lieu": "BSC, Saffré",
-          "note": "Journée spéciale partagée BSC + Licorne N.R.V : partie caritative + collecte de jouets pour les Restos du Cœur, 8h30-16h30 — annoncée le 16/10/2026 côté Licorne N.R.V (discord) et le 19/10/2026 par MadDog (BSC) (constat 04/11/2026)"
+          "note": "Journée spéciale partagée BSC + Licorne N.R.V : partie caritative + collecte de jouets pour les Restos du Cœur, 8h30-16h30 (annonce du 16-19/10/2026) ; billetterie HelloAsso « BSC journée caritative pour les Restos du Coeur » (lue le 11/12/2026 : ouverte, 8h30-17h30 affichés, lieu affiché La Gautraie à Saffré 44390, 3 € adhérent BSC / 6 € extérieur, adhésion 2027 possible sur place, pas de mention d'épuisement) ; rappel de réservation posté par Kota côté Licorne le 11/12 à 7h13 (thread Discord « 12 Décembre ✅ » relu le 11/12) ; annoncé le 16/10/2026 côté licorne (Discord) et le 19/10/2026 par MadDog (BSC)"
         }
       ],
       "coords": null
@@ -743,7 +751,7 @@
       ],
       "type": "Asso 1901 · 13/12/2025 (W441007922)",
       "distance": "n.c. (asso itinérante sans siège publié)",
-      "statutDetail": "Discord « Licorne N.R.V » relu le 09/12/2026 (session navigateur persiste) : salon « annonces » — NOUVEAU message du 05/12/2026 à 14h10 « NOUVEAUTÉ LICORNES N.R.V. — LA CAISSE COMMUNAUTAIRE tout à 3 € » (caisse vestiaire de l'asso emportée sur certaines parties, non une annonce de partie) ; le message présidentiel du 28/11 (vidéo-cadeau de fin d'année) et le lancement du calendrier de l'Avent du 01/12 restent en place ; forum « agenda-et-parties » relu le 09/12 : le thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » reste le plus récent et toujours validé, avec activité du jour (99 messages, 9 nouveaux à ~10h) ; aucune nouvelle date de partie après le 12/12 au relevé du 09/12 ; AG de l'asso le 12/12 dès 18h au Bar Le Pozay (ordre du jour publié le 25/11 — officiation du bureau, logo 2027, finances, calendrier des parties, adhésions ; l'AG n'est pas une session de jeu) ; RETEX du 08/11 (Family44, Carquefou) inchangé ; asso déclarée le 13/12/2025 (RNA W441007922, page FB consultée le 04/11)",
+      "statutDetail": "Discord « Licorne N.R.V » relu le 11/12/2026 (session navigateur persiste) : salon « annonces » inchangé — dernier message du 05/12/2026 à 14h10 « NOUVEAUTÉ LICORNES N.R.V. — LA CAISSE COMMUNAUTAIRE tout à 3 € » (caisse vestiaire emportée sur certaines parties, non une annonce de partie) ; le message présidentiel du 28/11 (vidéo-cadeau de fin d'année) et le lancement du calendrier de l'Avent du 01/12 restent en place ; forum « agenda-et-parties » relu le 11/12 : le thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » reste le plus récent et toujours validé (112 messages, réponses jusqu'au matin du 12/12-1) ; rappel de Kota le 11/12 à 7h13 : « Valider votre place en réservant » via deux liens HelloAsso partagés en début de semaine, dont la billetterie BSC « BSC journée caritative pour les Restos du Coeur » (lue le 11/12 : ouverte, 12/12 8h30-17h30, La Gautraie à Saffré, 3 € adhérent BSC / 6 €, adhésion 2027 possible sur place) ; un membre écrit le 10/12 « Était plein au dernier nouvelle » (dire de joueur, la billetterie restait ouverte) ; rappel de l'AG de l'asso samedi soir au Bar Le Pozay avec tenue de change (Kota, 10/12 19h04) ; aucune nouvelle date de partie après le 12/12 au relevé du 11/12 ; RETEX du 08/11 (Family44, Carquefou) inchangé ; asso déclarée le 13/12/2025 (RNA W441007922, page FB consultée le 04/11)",
       "frequence": "n.c.",
       "prochaines": "Salon Discord « annonces » et forum « agenda-et-parties » de l'asso (parties à venir affichées barrées « ✅ »)",
       "terrain": "n.c. (sans terrain fixe, déplacements chez des terrains partenaires)",
@@ -805,8 +813,8 @@
         },
         {
           "date": "2026-12-12",
-          "lieu": "BSC, Saffré",
-          "note": "Journée spéciale NRV & BSC barrée « ✅ » : partie caritative + collecte de jouets Restos du Cœur, 8h30-16h30 (début ~10h) ; AG de l'asso à 18h au Bar Le Pozay le soir — hors événement de jeu (constat 04/11/2026, re-confirmée par l'annonce du staff dans le salon annonces du 06/11/2026)"
+          "lieu": "BSC, Saffré (La Gautraie)",
+          "note": "Journée spéciale NRV & BSC — thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » : partie caritative + collecte de jouets Restos du Cœur, horaires annoncés 8h30-16h30 (début ~10h), billetterie HelloAsso 8h30-17h30 ; thread relu le 11/12/2026 toujours validé « ✅ » (112 messages) : rappel le matin même par Kota (7h13) « Valider votre place en réservant » via deux liens HelloAsso de début de semaine (partie + burger) ; un membre note le 10/12 « Était plein au dernier nouvelle » (dire ; billetterie encore ouverte à la lecture du 11/12) ; AG de l'asso à 18h au Bar Le Pozay le soir — hors événement de jeu (constat 04/11/2026, re-confirmée par l'annonce du staff du 06/11/2026)"
         }
       ],
       "coords": null
@@ -842,7 +850,7 @@
       ],
       "type": "Asso 1901 · créée 11/10/2006 (W142002276, SIRET 847 646 429 00021)",
       "distance": "~20–25 min de Caen",
-      "statutDetail": "re-vérifié le 09/12/2026 via le tracker places-airsoft (étiquette du jour « Mercredi 09 Décembre 2026 - 11h11 ») : une billetterie listée — « CAT - Partie RP du 13 Décembre 2026 » (dimanche 13/12) — badges « Places restantes Civil 0 / Camo 0 » (ÉPUISÉE des deux côtés au relevé) ; la billetterie « Partie publique du 6 Décembre » n'apparaît plus après sa date (déroulement non confirmable) ; terrain CQB « The Store » (Ouézy) toujours annoncé (page directe HelloAsso derrière le défi anti-bot)",
+      "statutDetail": "re-vérifié le 11/12/2026 via le tracker places-airsoft (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») : une billetterie listée — « CAT - Partie RP du 13 Décembre 2026 » (dimanche 13/12) — badges « Places restantes Civil 0 / Camo 0 » (ÉPUISÉE des deux côtés, inchangée depuis le relevé du 09/12) ; la billetterie « Partie publique du 6 Décembre » n'apparaît plus après sa date (déroulement non confirmable) ; terrain CQB « The Store » (Ouézy) toujours annoncé",
       "frequence": "n.c.",
       "prochaines": "Via HelloAsso (billetteries)",
       "terrain": "CQB en bâtiment fortifié (« The Store ») · 72 places",
@@ -876,7 +884,7 @@
         {
           "date": "2026-12-13",
           "lieu": "Ouézy (The Store)",
-          "note": "Partie RP — billetterie « CAT - Partie RP du 13 Décembre 2026 » listée au tracker relu le 09/12/2026 avec badges « Places restantes Civil 0 / Camo 0 » — ÉPUISÉE des deux côtés au relevé"
+          "note": "Partie RP — billetterie « CAT - Partie RP du 13 Décembre 2026 » listée aux trackers relus les 09/12 et 11/12/2026 avec badges « Places restantes Civil 0 / Camo 0 » — ÉPUISÉE des deux côtés aux deux relevés"
         }
       ],
       "coords": {
@@ -1183,7 +1191,7 @@
       ],
       "type": "Société organisatrice (2 sites)",
       "distance": "~40–50 min",
-      "statutDetail": "tracker places-airsoft re-consulté le 09/12/2026 (étiquette « Mercredi 09 Décembre 2026 - 11h11 ») : la section « AMA France Dominicales » est REMPLIE de nouveau (le retrait constaté le 04/12 est levé) — billetteries listées : « AMA - Mercurow Real Cap du dimanche 13/12/2026 », « AMA - Dominicale La Tanière 20/12/2026 » et « AMA - OPERATION SOUFFLE DU DRAGON (inscriptions bientôt en ligne) - 20 mars 2027 » ; la billetterie « Mercurow GBBR/SPRING/AEP du 06/12 » n'est plus listée après sa date (déroulement non confirmable) ; base Airsoft XP relue le 09/12 : les fiches re-publiées le 02/12 restent LIVE — « Mercurow GBB/AEP/Spring » du 06/12 (25 €), « Real Cap de Noël » du 13/12 (25 €), « La Tanière de Noël » du 20/12 (25 €) et « Souffle du Dragon » du 20/03/2027 (PAF 80 €) ; la billetterie « Dominicale La Tanière 29/11 » n'apparaît plus après sa date ; parties des 25/10, 01/11 et 22/11 passées ; site officiel en ligne (constat du 14/10)",
+      "statutDetail": "tracker places-airsoft re-consulté le 11/12/2026 (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») : section « AMA France Dominicales » inchangée — billetteries listées : « AMA - Mercurow Real Cap du dimanche 13/12/2026 », « AMA - Dominicale La Tanière 20/12/2026 » et « AMA - OPERATION SOUFFLE DU DRAGON (inscriptions bientôt en ligne) - 20 mars 2027 » (sans badges de places au relevé) ; la billetterie « Mercurow GBBR/SPRING/AEP du 06/12 » n'est plus listée après sa date (déroulement non confirmable) ; base Airsoft XP relue le 11/12 : la fiche « Mercurow Real Cap » du 13/12 (25 €, slug ré-émis « mercurow-real-cap-halloween-01-11-2026 », lire match-date) reste LIVE, la fiche du 06/12 (partie-mercurow-11, passée) reste LIVE non archivée, la fiche « La Tanière » du 20/12 (25 €) reste LIVE et « Souffle du Dragon » du 20/03/2027 (PAF 80 €, relevée le 09/12) en place ; la billetterie « Dominicale La Tanière 29/11 » n'apparaît plus après sa date ; parties des 25/10, 01/11 et 22/11 passées ; site officiel en ligne (constat du 14/10)",
       "frequence": "~3–4 évts/mois",
       "terrain": "2 sites : Mercurow (vallée de la Seine) / La Tanière (forêt du Vexin)",
       "cout": "n.c.",
@@ -1318,7 +1326,7 @@
       ],
       "type": "Orga sur site privé",
       "distance": "~45–50 min",
-      "statutDetail": "re-vérifié le 09/12/2026 via le tracker places-airsoft (étiquette du jour « Mercredi 09 Décembre 2026 - 11h11 ») : billetterie « NOEL AIRSOFT SANATORIUM 20/12/2026 (Orga Alpha Unit) » listée — badges « Places restantes Civil 55 / Camo 60 » ; la billetterie de l'OP du 06/12 n'apparaît plus après sa date (déroulement non confirmable) ; la fiche XP « Airsoft Sanatorium » du 06/12 (ré-émission de la fiche « airsoft-sanatorium-08-11-2026 », lire match-date, pas le slug ; re-publiée le 25/11) reste LIVE non archivée à la base relue le 09/12 ; annuaire SpawnForge en ligne (constat du 14/10/2026)",
+      "statutDetail": "re-vérifié le 11/12/2026 via le tracker places-airsoft (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») : billetterie « NOEL AIRSOFT SANATORIUM 20/12/2026 (Orga Alpha Unit) » listée — badges « Places restantes Civil 53 / Camo 60 » (Civil : 55 → 53 entre les relevés des 09/12 et 11/12 ; Camo : 60 inchangées) ; la billetterie de l'OP du 06/12 n'apparaît plus après sa date (déroulement non confirmable) ; la fiche XP « Airsoft Sanatorium » du 06/12 (ré-émission de la fiche « airsoft-sanatorium-08-11-2026 », lire match-date, pas le slug ; re-publiée le 25/11) reste LIVE non archivée à la base relue le 09/12 ; la fiche du 20/12 (même slug ré-émis, PAF 25 €) est LIVE aux relevés XP des 09/12 et 11/12/2026 ; annuaire SpawnForge en ligne (constat du 14/10/2026)",
       "frequence": "~1+/mois",
       "terrain": "Sanatorium d'Aincourt — 13 ha, bâti désaffecté, très immersif",
       "cout": "n.c.",
@@ -1341,7 +1349,7 @@
         {
           "date": "2026-12-20",
           "lieu": "Sanatorium d'Aincourt",
-          "note": "« NOEL AIRSOFT SANATORIUM » — orga Alpha Unit : billetterie listée au tracker relu le 09/12/2026 avec badges « Places restantes Civil 55 / Camo 60 »"
+          "note": "« NOEL AIRSOFT SANATORIUM » — orga Alpha Unit : billetterie listée au tracker (badges « Places restantes Civil 55 / Camo 60 » au relevé du 09/12, « Civil 53 / Camo 60 » au relevé du 11/12/2026 — 2 places civiles vendues) ; fiche XP du jour (slug « airsoft-sanatorium-08-11-2026 », lire match-date) LIVE aux relevés des 09/12 et 11/12, PAF 25 €"
         }
       ],
       "coords": {
@@ -1366,7 +1374,7 @@
       ],
       "type": "Équipe / organisateur",
       "distance": "n.c.",
-      "statutDetail": "re-vérifié le 09/12/2026 : tracker places-airsoft (étiquette du jour « Mercredi 09 Décembre 2026 - 11h11 ») — section « Max2Joules » : billetteries inchangées — samedis « m2j » (05/12, PASSÉE mais encore listée ; 19/12 avec 28 places restantes) et dimanches « sob » (13/12 avec 1 place restante, 10/01/2027 avec 37 restantes), plus une ligne « Max2joules - - » sans date lisible ; section « Fanfan » : « partie fun max2joules » du 12/12/2026 à Sainte-Mesme — badges « Places restantes Civil 0 / Camo 0 » (billetterie complète des deux côtés au relevé) ; base Airsoft XP relue le 09/12 : fiche M2J du 21/11 toujours LIVE non archivée (déroulement non confirmable) + nouvelle fiche « Partie Max2joules » du 12/12/2026 organisée par FOA sur le terrain de Sainte-Mesme (18 €, publiée le 02/12) — partie privée sur le terrain, orga extérieure (comme la partie DTG du 06/12)",
+      "statutDetail": "re-vérifié le 11/12/2026 : tracker places-airsoft (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») — section « Max2Joules » (5 lignes, chaque ligne avec son badge) : « Max2joules - - » (sans date, badge vide), samedis « m2j » du 05/12 (passée, encore listée, 11 restantes) et du 19/12 (27 restantes), dimanches « sob » du 13/12 (0 restante — billetterie COMPLÈTE au relevé du 11/12 ; 1 restante au relevé du 09/12) et du 10/01/2027 (37 restantes) ; section « Fanfan » : « partie fun max2joules » du 12/12 à Sainte-Mesme — badges « Civil 0 / Camo 0 » (complète des deux côtés) ; base Airsoft XP relue le 11/12 : fiche M2J du 21/11 toujours LIVE non archivée + fiche FOA « Partie Max2joules » du 12/12 (partie-max2joules-5, 18 €, publiée le 02/12) toujours LIVE — partie privée sur le terrain, orga extérieure",
       "frequence": "~2–3/mois",
       "terrain": "n.c.",
       "cout": "n.c.",
@@ -1394,7 +1402,7 @@
         {
           "date": "2026-11-07",
           "lieu": "n.c. (IDF)",
-          "note": "Samedi, libellé « m2j » (billetterie encore listée au tracker du 11/11 après la date ; PLUS listée au tracker du 18/11)"
+          "note": "Samedi, libellé « m2j » — passée (billetterie encore listée au tracker du 11/11 après la date ; PLUS listée au tracker du 18/11)"
         },
         {
           "date": "2026-11-15",
@@ -1404,7 +1412,7 @@
         {
           "date": "2026-11-21",
           "lieu": "Sainte-Mesme (78)",
-          "note": "Samedi, libellé « m2j » — PAF 18 €, 40 joueurs (fiche Airsoft XP publiée le 19/11) — passée au 09/12/2026 ; fiche toujours LIVE non archivée ; billetterie PLUS listée au tracker après la date — déroulement non confirmable"
+          "note": "Samedi, libellé « m2j » — PAF 18 €, 40 joueurs (fiche Airsoft XP publiée le 19/11) — passée au 09/12/2026 ; fiche toujours LIVE non archivée (relevé XP du 09/12) ; billetterie PLUS listée au tracker après la date — déroulement non confirmable"
         },
         {
           "date": "2026-11-29",
@@ -1414,27 +1422,27 @@
         {
           "date": "2026-12-05",
           "lieu": "n.c. (IDF)",
-          "note": "Samedi, libellé « m2j » — passée au relevé du 09/12/2026 : billetterie encore listée à la section Max2Joules du tracker relu le 09/12 (11 places restantes relevées sur la ligne) — déroulement non confirmable"
+          "note": "Samedi, libellé « m2j » — passée au relevé du 09/12/2026 : billetterie encore listée à la section Max2Joules du tracker du 09/12 (11 places restantes sur la ligne), encore listée au tracker du 11/12 à 11h (11 places restantes) — déroulement non confirmable"
         },
         {
           "date": "2026-12-12",
           "lieu": "Sainte-Mesme (78)",
-          "note": "Partie fun — billetterie « Fanfan - partie fun max2joules » du 12/12/2026, listée aux sections « Fanfan » des trackers des 02/12 et 09/12/2026 (badges « Places restantes Civil 0 / Camo 0 » relu le 09/12 — ÉPUISÉE des deux côtés) ; fiche XP « Partie Max2joules » orga FOA (18 €, publiée le 02/12, LIVE relue le 09/12)"
+          "note": "Partie fun — billetterie « Fanfan - partie fun max2joules » listée aux sections « Fanfan » des trackers des 02/12, 09/12 et 11/12/2026 (badges « Places restantes Civil 0 / Camo 0 » aux trois relevés — ÉPUISÉE des deux côtés) ; fiche XP « Partie Max2joules » orga FOA, PAF 18 €, (fiche « partie-max2joules-5 », LIVE aux relevés XP des 09/12 et 11/12/2026)"
         },
         {
           "date": "2026-12-13",
           "lieu": "n.c. (IDF)",
-          "note": "Dimanche, libellé « sob » — billetterie listée aux trackers des 25/11, 02/12 et 09/12/2026 (1 place restante relevée sur la ligne du 13/12 au tracker du 09/12)"
+          "note": "Dimanche, libellé « sob » — billetterie listée aux trackers des 25/11, 02/12 et 09/12 (1 place restante relevée au 09/12) ; COMPLÈTE au relevé du 11/12/2026 : badge « Places restantes 0 » sur la ligne du 13/12"
         },
         {
           "date": "2026-12-19",
           "lieu": "n.c. (IDF)",
-          "note": "Samedi, libellé « m2j » — billetterie listée aux trackers des 25/11, 02/12 et 09/12/2026 (28 places restantes relevées au tracker du 09/12)"
+          "note": "Samedi, libellé « m2j » — billetterie listée aux trackers des 25/11 et 02/12 (28 places restantes) ; 27 restantes aux relevés du 09/12 et du 11/12/2026"
         },
         {
           "date": "2027-01-10",
           "lieu": "n.c. (IDF)",
-          "note": "Dimanche, libellé « sob » — billetterie listée aux trackers des 25/11, 02/12 et 09/12/2026 (37 places restantes relevées au tracker du 09/12)"
+          "note": "Dimanche, libellé « sob » — billetterie listée aux trackers des 25/11, 02/12, 09/12 et 11/12/2026 (37 places restantes, inchangées)"
         }
       ],
       "coords": null
@@ -1456,7 +1464,7 @@
       ],
       "type": "Équipe / organisateur",
       "distance": "n.c.",
-      "statutDetail": "re-vérifié le 09/12/2026 : base Airsoft XP relue — les fiches « TAT 91 » (15/11, 29/11 ré-publiées le 13/11 et 13/12 « tat-91-saint-maurice-2 », dominicale à venir) ne figurent PLUS dans la base ce jour (fluctuation d'affichage documentée de la base : la fiche du 13/12 restait LIVE aux relevés des 02/12 et 04/12 — absente ≠ supprimée) ; le tracker places-airsoft du 09/12 (étiquette du jour) affiche toujours « Rien trouvé pour la TAT » (billetteries absentes, sans conclusion possible) ; déroulements des 15/11 et 29/11 toujours non confirmables",
+      "statutDetail": "re-vérifié le 11/12/2026 : base Airsoft XP relue — les fiches « TAT 91 » qui étaient absentes au relevé du 09/12 (fluctuation d'affichage documentée) sont DE NOUVEAU LIVE : « tat-91-saint-maurice-2 » du dimanche 13/12/2026 (PAF 10 €, Saint-Maurice-Montcouronne), « tat-91-saint-maurice » du 29/11 (passée, non archivée) et « dominicale-tat-01-11-2026 » du 15/11 (passée, non archivée) ; déroulements du 15/11 et du 29/11 toujours non confirmables ; tracker places-airsoft du jour (étiquette du 11/12) : toujours « Rien trouvé pour la TAT » (billetteries absentes)",
       "frequence": "bimensuel (dimanches en alternance)",
       "terrain": "n.c.",
       "cout": "n.c.",
@@ -1474,17 +1482,17 @@
         {
           "date": "2026-11-15",
           "lieu": "Saint-Maurice-Montcouronne (91)",
-          "note": "Dominicale TAT 91 — passée (fiche XP « Team Airsoft Tarés » non archivée ; fiches TAT absentes de la base relue le 09/12/2026 — fluctuation d'affichage documentée) ; billetterie absente du tracker"
+          "note": "Dominicale TAT 91 — passée (fiche XP « dominicale-tat-01-11-2026 » absente du relevé XP du 09/12, de nouveau LIVE au relevé du 11/12/2026 — passée, non archivée — déroulement non confirmable) ; billetterie absente du tracker"
         },
         {
           "date": "2026-11-29",
           "lieu": "Saint-Maurice-Montcouronne (91)",
-          "note": "Dominicale TAT 91 — passée ; fiche XP « tat-91-saint-maurice » (re-publiée le 13/11/2026, 10 €, 50 joueurs) LIVE aux relevés des 02/12 et 04/12, ABSENTE de la base relue le 09/12/2026 (fluctuation d'affichage documentée) — déroulement non confirmable ; billetterie absente des trackers du 02 au 09/12"
+          "note": "Dominicale TAT 91 — 10 €, 50 joueurs (fiche XP « tat-91-saint-maurice » re-publiée le 13/11/2026, LIVE aux relevés des 02/12 et 04/12, absente du relevé XP du 09/12, DE NOUVEAU LIVE au relevé du 11/12/2026 — passée, non archivée, fluctuation d'affichage documentée) — déroulement non confirmable ; billetterie absente des trackers"
         },
         {
           "date": "2026-12-13",
           "lieu": "Saint-Maurice-Montcouronne (91)",
-          "note": "Dominicale TAT 91 — 10 €, 50 joueurs (fiche XP « tat-91-saint-maurice-2 » re-publiée le 13/11/2026, LIVE relue les 02/12 et 04/12, ABSENTE de la base relue le 09/12/2026 — fluctuation d'affichage documentée, non supprimée de façon concluable) ; billetterie absente des trackers du 02 au 09/12"
+          "note": "Dominicale TAT 91 — 10 €, 50 joueurs — fiche XP « tat-91-saint-maurice-2 » (re-publiée le 13/11/2026, PAF 10 €) : LIVE aux relevés des 02/12 et 04/12, absente du relevé du 09/12, DE NOUVEAU LIVE au relevé du 11/12/2026 (fluctuation d'affichage documentée) ; billetterie absente des trackers relus les 02/12, 09/12 et 11/12"
         }
       ],
       "coords": null
