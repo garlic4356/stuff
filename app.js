@@ -181,6 +181,92 @@ const NEXTGAME_PATH = "/api/nextgame";
 const NEXTGAME_CLEAR_PATH = NEXTGAME_PATH + "/clear";
 const NEXTGAME_SCHEDULE_PATH = "/api/agent/nextgame/schedule";
 
+/** POST /api/agent/update — the « Lancer la mise à jour » trigger. */
+const AGENT_UPDATE_PATH = "/api/agent/update";
+
+/* ------------------------------ Shared POST plumbing ------------------------------ */
+
+/* The operator POSTs (schedule, connexions, notes, nextgame, chat, stop,
+ * browser reset, update trigger) share one request shape — JSON.stringify →
+ * res.ok branch → per-status French line → network-failure catch — and two
+ * pieces of vocabulary written once here: the auth-denied sentence and the
+ * network-failure prefix. postJson() normalizes the request, and
+ * describeStatus() turns each failed answer into the handler's French line;
+ * the handlers keep only their success-path specifics. */
+
+/** Tail of the shared auth-denied sentence (« Accès refusé — <action> … »). */
+const AUTH_TOKEN_TAIL = "exige le jeton d'authentification du serveur";
+
+/** « Accès refusé — <action> + the shared token tail + "."" — `action`
+ *  carries the per-handler part of the sentence. */
+function authDeniedMsg(action) {
+  return `Accès refusé — ${action} ${AUTH_TOKEN_TAIL}.`;
+}
+
+/** Prefix of every POST network-failure line (written once). */
+const SERVER_UNREACHABLE_PREFIX = "Serveur injoignable";
+
+/** The shared network-failure line: prefix, then the detail — « Serveur
+ *  injoignable — planification non enregistrée. »-shaped. `sep` only
+ *  exists for the takeover's legacy parenthetical form. */
+function serverUnreachableMsg(detail, { sep = " — " } = {}) {
+  return `${SERVER_UNREACHABLE_PREFIX}${sep}${detail}.`;
+}
+
+/** Shared 503 wording of the agent-side POSTs while the agent is unconfigured. */
+const AGENT_UNAVAILABLE_MSG = "Agent indisponible pour le moment.";
+
+/**
+ * One POST api call (same-origin, no Authorization header): JSON body when a
+ * payload is given, plain POST otherwise. Body parsed once (null when the
+ * answer carries no/malformed JSON); network failures normalize to
+ * { ok:false, status:0, body:null, networkError:true } — never throws.
+ */
+async function postJson(path, payload) {
+  const init = { method: "POST" };
+  if (payload !== undefined) {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(payload);
+  }
+  let res;
+  try {
+    res = await fetch(apiUrl(path), init);
+  } catch {
+    return { ok: false, status: 0, body: null, networkError: true };
+  }
+  let body = null;
+  try { body = await res.json(); } catch { /* empty / non-JSON body */ }
+  return { ok: res.ok, status: res.status, body, networkError: false };
+}
+
+/**
+ * French line of one FAILED postJson() answer, from the shared per-status
+ * vocabulary: `auth` names the action for the shared 401 sentence (or
+ * `unauthorized` overrides it wholesale), `refused` pins the handler's own
+ * fixed 400 line, `passthrough` ({statuses = [400], fallback}) surfaces the
+ * server's body.error with the local fallback as last resort, `busy` /
+ * `unavailable` carry the handler's 409/503 lines, and everything else —
+ * including the statuses the handler branches on today only via its generic
+ * case — reaches fail(status). fail is required.
+ */
+function describeStatus(res, spec) {
+  if (res.networkError) return spec.network ?? spec.fail(0);
+  const s = res.status;
+  if (s === 401) {
+    return spec.unauthorized ?? (spec.auth ? authDeniedMsg(spec.auth) : spec.fail(s));
+  }
+  if (spec.busy != null && s === 409) return spec.busy;
+  if (spec.unavailable != null && s === 503) return spec.unavailable;
+  if (spec.passthrough && (spec.passthrough.statuses === "any" || (spec.passthrough.statuses ?? [400]).includes(s))) {
+    const detail = res.body && typeof res.body.error === "string" && res.body.error !== "" ? res.body.error : null;
+    if (detail !== null) return detail;
+    const fb = spec.passthrough.fallback;
+    return typeof fb === "function" ? fb(s) : fb;
+  }
+  if (spec.refused != null && s === 400) return spec.refused;
+  return spec.fail(s);
+}
+
 /** Current page, from the server-served <body data-page> (home|agent|chat|a-propos) —
  *  drives the init dispatcher: home carries map + calendar + tables, agent
  *  carries history, workflow and the update trigger, chat carries the
@@ -202,16 +288,32 @@ const state = {
   nextGame: null,
 };
 
-/** Known from the latest /api/status answer: drives the history-section
- *  visibility when the history list itself is empty (the section hosts the
- *  "Lancer la mise à jour" button, which must stay reachable). */
-let agentConfigured = false;
-
-/** Last successfully fetched /api/status payload (null until the first
- *  success). Used to re-evaluate the run button when a later /api/status
- *  fetch fails, so the button state always derives from known server truth
- *  instead of being stuck on « Exécution en cours… ». */
-let lastAgentStatus = null;
+/** Status-driven page state, all of it derived from /api/status answers and
+ *  the section-reveal flows of the agent page:
+ *  - statusUI.agentConfigured — known from the latest /api/status answer; drives the
+ *    history-section visibility when the history list itself is empty (the
+ *    section hosts the "Lancer la mise à jour" button, which must stay
+ *    reachable).
+ *  - statusUI.lastAgentStatus — last successfully fetched /api/status payload (null
+ *    until the first success); re-evaluates the run button when a later
+ *    /api/status fetch fails, so the button state always derives from known
+ *    server truth instead of being stuck on « Exécution en cours… ».
+ *  - statusUI.historyShown — true once real history entries are on screen.
+ *  - statusUI.credentialsShown / statusUI.notesShown — true once the connexions editor
+ *    (initCredentials) / the notes editor (initNotes) is revealed on the
+ *    agent page; their GETs answer regardless of the agent state, so
+ *    #historique must keep hosting them even with an empty history and an
+ *    unconfigured agent.
+ *  - statusUI.apiUnavailable — the load-time degradation flag of
+ *    markApiUnavailable()/clearApiUnavailable(). */
+const statusUI = {
+  agentConfigured: false,
+  lastAgentStatus: null,
+  historyShown: false,
+  credentialsShown: false,
+  notesShown: false,
+  apiUnavailable: false,
+};
 
 const today = (() => {
   const d = new Date();
@@ -219,6 +321,19 @@ const today = (() => {
 })();
 
 /* ------------------------------ Utilities ------------------------------ */
+
+/**
+ * Sets one inline status line's text — the shared primitive behind every
+ * panel message (the DOM id carries the grep-ability the former per-panel
+ * helpers had).
+ */
+function showMsg(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+/** Number → two-digit string ("05") — shared by the local time/date format helpers. */
+const p2 = (n) => String(n).padStart(2, "0");
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -307,9 +422,8 @@ function timestampMs(iso) {
 function formatTimestamp(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
-  const p = (n) => String(n).padStart(2, "0");
-  const date = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
-  return `le ${date} à ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const date = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return `le ${date} à ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 
 /** Monday (local midnight) of the week containing the given date. */
@@ -502,6 +616,20 @@ function isLinkable(url) {
   return typeof url === "string" && /^(https?:|mailto:|tel:)/i.test(url);
 }
 
+/**
+ * One hardened <a> (or null): linkable schemes only, url + label escaped,
+ * http(s) targets open in a new tab (target="_blank" rel="noopener") —
+ * the single anchor spelling behind every site-link surface. `blank`
+ * forces the new-tab treatment, `className` the anchor's class. null when
+ * the url is not linkable — the caller renders its own grey fallback.
+ */
+function safeAnchorHtml(url, label, { blank = false, className = "" } = {}) {
+  if (!isLinkable(url)) return null;
+  const auto = /^https?:/i.test(url);
+  return `<a${className ? ` class="${escapeHtml(className)}"` : ""} href="${escapeHtml(url)}"` +
+    `${blank || auto ? ` target="_blank" rel="noopener"` : ""}>${escapeHtml(label)}</a>`;
+}
+
 /* ------------------------- Game detail helpers (parties) ------------------------- */
 
 /* Shared presentation helpers for the game facts of the « détail des
@@ -567,6 +695,53 @@ function chipPill(icon, inner, extra, attrs) {
     `<span class="ic" aria-hidden="true">${icon}</span>${inner}</span>`;
 }
 
+/**
+ * Event → entry precedence-resolved game facts (the shared resolution behind
+ * the chip rows and the modal fields line): the typed time range ("9h00 –
+ * 17h00", null when untyped — callers decide the entry-horaires fallback),
+ * puissance, the typed prix and the répliques rule.
+ */
+function gameFacts(entry, event) {
+  return {
+    time: timeRange(event?.heureDebut, event?.heureFin),
+    puissance: event?.puissance || entry?.puissance || null,
+    prix: event?.prix || entry?.prix || null,
+    repliques: event?.repliques || entry?.repliques || null,
+  };
+}
+
+/**
+ * The next-fetch situation of one `fetch` bookkeeping object — the shared
+ * resolution behind the card's grey line, the players note and the editor
+ * info line. kind is one of "disabled" | "at" (value = formatted instant) |
+ * "daily" (value = "HH:MM") | "pending"; the agent-unconfigured case stays
+ * the caller's decision (each renderer words it differently).
+ * The server never reports a nextFetchAt while disabled, so the
+ * disabled-before-at precedence never has to untie them.
+ */
+function nextFetchState(f) {
+  const sched = f?.schedule;
+  if (sched && sched.disabled === true) return { kind: "disabled" };
+  if (f?.nextFetchAt) return { kind: "at", value: formatTimestamp(f.nextFetchAt) };
+  if (sched && typeof sched.time === "string") return { kind: "daily", value: sched.time };
+  return { kind: "pending" };
+}
+
+/** The tracked card's grey next-fetch line (<p class="ng-next">…</p>, or ""
+ *  when nothing renders — pending with no schedule detail). */
+function nextFetchLineHtml(f, configured) {
+  if (!configured) {
+    return `<p class="ng-next">Agent non configuré — aucune vérification automatique.</p>`;
+  }
+  const st = nextFetchState(f);
+  switch (st.kind) {
+    case "disabled": return `<p class="ng-next">Vérification quotidienne désactivée.</p>`;
+    case "at": return `<p class="ng-next">Prochaine vérification&nbsp;: ${escapeHtml(st.value)}</p>`;
+    case "daily": return `<p class="ng-next">Prochaine vérification&nbsp;: chaque jour à ${escapeHtml(st.value)}</p>`;
+    default: return "";
+  }
+}
+
 /** Chip row of the tracked card: horaire (typed event times first, the
  *  entry's habitual `horaires` text as fallback), puissance, price head and
  *  répliques (amber rule pill) — event → entry precedence everywhere.
@@ -575,15 +750,13 @@ function chipPill(icon, inner, extra, attrs) {
  *  renders. */
 function gameChipsHtml(entry, event, opts = {}) {
   const chips = [];
-  const typed = timeRange(event?.heureDebut, event?.heureFin);
-  const hours = typed ? escapeHtml(typed) : (entry?.horaires ? ncSpan(entry.horaires) : null);
+  const f = gameFacts(entry, event);
+  const hours = f.time ? escapeHtml(f.time) : (entry?.horaires ? ncSpan(entry.horaires) : null);
   if (hours) chips.push(chipPill("🕘", hours, null, `title="Horaire"`));
-  const puissance = event?.puissance || entry?.puissance || null;
-  if (puissance) chips.push(chipPill("⚡", ncSpan(puissance), null, `title="Puissance"`));
-  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  if (f.puissance) chips.push(chipPill("⚡", ncSpan(f.puissance), null, `title="Puissance"`));
+  const prixHead = priceParts(f.prix)?.head || null;
   if (prixHead) chips.push(chipPill("💶", escapeHtml(prixHead), null, `title="Tarif joueur équipé"`));
-  const repliques = event?.repliques || entry?.repliques || null;
-  if (repliques) chips.push(chipPill("🛡", ncSpan(repliques), "rule", `title="Types de répliques"`));
+  if (f.repliques) chips.push(chipPill("🛡", ncSpan(f.repliques), "rule", `title="Types de répliques"`));
   if (opts?.weather) {
     const weather = weatherChipHtml(entry, event?.date);
     if (weather) chips.push(weather);
@@ -667,7 +840,7 @@ function playersFigureText(snap) {
  *  gauge — a fetch DID happen, so no « première vérification » note (the
  *  « Vérifié … » line stamps it); or the n.c. convention + a status note
  *  while the first fetch hasn't landed. */
-function playersHtml(snap, { agentConfigured, nextFetch }) {
+function playersHtml(snap, { nextFetch }) {
   if (typeof snap?.registered === "number") {
     const fig = playersFigureText(snap);
     if (typeof snap.capacity === "number") {
@@ -682,16 +855,14 @@ function playersHtml(snap, { agentConfigured, nextFetch }) {
     return `<strong><span class="nc">n.c.</span> / ${snap.capacity}</strong>${gaugeHtml(null, snap.capacity)}`;
   }
   let note = "";
-  if (!agentConfigured) {
+  if (!statusUI.agentConfigured) {
     note = "agent non configuré";
   } else {
-    const f = nextFetch || {};
-    if (f.nextFetchAt) note = `première vérification : ${formatTimestamp(f.nextFetchAt)}`;
-    else if (f.schedule && f.schedule.disabled !== true && typeof f.schedule.time === "string") {
-      note = `première vérification : chaque jour à ${f.schedule.time}`;
-    } else {
-      note = "première vérification en attente";
-    }
+    const st = nextFetchState(nextFetch || null);
+    if (st.kind === "at") note = `première vérification : ${st.value}`;
+    else if (st.kind === "daily") note = `première vérification : chaque jour à ${st.value}`;
+    // disabled or pending: the first fetch has not happened yet either way
+    else note = "première vérification en attente";
   }
   return `<span class="nc">n.c.</span> <span class="ng-players-note">${escapeHtml(note)}</span>`;
 }
@@ -739,8 +910,7 @@ function wmoLabel(code) {
 function isoShift(iso, n) {
   const d = parseIso(iso);
   d.setDate(d.getDate() + n);
-  const p = (x) => String(x).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }
 
 /** Cache key: coords rounded to 3 decimals (~100 m — one key per venue, not
@@ -763,9 +933,39 @@ function weatherCacheGet(key) {
 }
 
 /** Cache write — quota/private-mode failures are ignored on purpose: the
- *  next render refetches, the chip never blocks on the cache. */
+ *  next render refetches, the chip never blocks on the cache. The first
+ *  successful write of a session also prunes stale keys once (bounded
+ *  localStorage volume: one key per venue × observed date). */
+let weatherCachePruned = false;
+
+/** Drops `airsoft-weather:v1:` keys older than the TTL (an unparsable entry
+ *  counts as stale garbage). Best-effort: a full/absent storage skips it. */
+function weatherCachePrune() {
+  try {
+    const now = Date.now();
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith("airsoft-weather:v1:")) continue;
+      let at = 0;
+      try { const raw = JSON.parse(localStorage.getItem(k) || "null"); at = raw && typeof raw.at === "number" ? raw.at : 0; }
+      catch { /* entry unreadable: treat as stale */ }
+      if (now - at >= WEATHER_TTL_MS) stale.push(k);
+    }
+    for (const k of stale) {
+      try { localStorage.removeItem(k); } catch { /* best effort */ }
+    }
+  } catch { /* storage unavailable: nothing to bound */ }
+}
+
 function weatherCacheSet(key, data) {
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); }
+  try {
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    if (!weatherCachePruned) {
+      weatherCachePruned = true;
+      weatherCachePrune();
+    }
+  }
   catch { /* quota / private mode : sans cache, refetch au prochain rendu */ }
 }
 
@@ -948,12 +1148,11 @@ function groupByWeek(events) {
  *  (plain data — never remote-degraded). Compact pill sizes (.ev-chips). */
 function eventChipsHtml(entry, event) {
   const chips = [];
-  const hours = timeRange(event?.heureDebut, event?.heureFin);
-  if (hours) chips.push(chipPill("🕘", escapeHtml(hours), null, `title="Horaire"`));
-  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  const f = gameFacts(entry, event);
+  if (f.time) chips.push(chipPill("🕘", escapeHtml(f.time), null, `title="Horaire"`));
+  const prixHead = priceParts(f.prix)?.head || null;
   if (prixHead) chips.push(chipPill("💶", escapeHtml(prixHead), null, `title="Tarif joueur équipé"`));
-  const repliques = event?.repliques || entry?.repliques || null;
-  if (repliques) chips.push(chipPill("🛡", ncSpan(repliques), "rule", `title="Types de répliques"`));
+  if (f.repliques) chips.push(chipPill("🛡", ncSpan(f.repliques), "rule", `title="Types de répliques"`));
   // Terrain chip: one compact pill for the event's resolved field, only
   // when it carries a known milieu (« 🌲 Forêt ») or a rating (« ⭐ 4 »)
   const field = Array.isArray(entry?.terrains) && entry.terrains.length > 0 ? resolveField(entry, event) : null;
@@ -1105,7 +1304,7 @@ function scrollToEntry(region, id) {
   // with no geolocatable point (primaryCoordsOf), or one beyond the max-km
   // range, stays hidden after the dep/search reset — clear the zones the same
   // way (chips reset) and let the same rendering path the chip bindings use
-  // re-render the table.
+  // re-render the table. Hero included (a zone-clear changes the timeline).
   const entry = (state.data[region] || []).find((e) => e.id === id);
   if (state.zones.size > 0 && entry && !entryWithinZones(entry)) {
     state.zones.clear();
@@ -1113,11 +1312,18 @@ function scrollToEntry(region, id) {
       chip.setAttribute("aria-pressed", "false");
     });
     renderFilteredViews();
+  } else {
+    renderTable(); // search/dep reset alone: only the table changes
   }
-  renderTable();
-  const row = document.getElementById(`entry-${region}-${id}`);
+  flashRow(document.getElementById(`entry-${region}-${id}`));
+}
+
+/** Shared tail of scrollToEntry/handleEntryHash: scroll the row to the
+ *  vertical center and flash it once (2 s). Reduced motion scrolls directly
+ *  (html's scroll-behavior is forced to auto in the media query too). */
+function flashRow(row) {
   if (!row) return;
-  row.scrollIntoView({ behavior: "smooth", block: "center" });
+  row.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
   row.classList.add("flash");
   setTimeout(() => row.classList.remove("flash"), 2000);
 }
@@ -1126,11 +1332,7 @@ function scrollToEntry(region, id) {
  *  scrolls to the matching row and flashes it once the table renders. */
 function handleEntryHash() {
   if (!location.hash.startsWith("#entry-")) return;
-  const row = document.getElementById(location.hash.slice(1));
-  if (!row) return;
-  row.scrollIntoView({ behavior: "smooth", block: "center" });
-  row.classList.add("flash");
-  setTimeout(() => row.classList.remove("flash"), 2000);
+  flashRow(document.getElementById(location.hash.slice(1)));
 }
 
 /* ------------------------------ Map ------------------------------ */
@@ -1147,8 +1349,10 @@ const markerById = new Map();
 function initMap() {
   // Guard: renderData() must be able to call this repeatedly (refresh after an agent run)
   if (map) return true;
+  const zone = document.getElementById("map");
+  if (!zone) return false;
   if (typeof L === "undefined") {
-    document.getElementById("map").innerHTML =
+    zone.innerHTML =
       '<p style="padding:1rem">Carte indisponible (Leaflet non chargé — vérifiez la connexion).</p>';
     return false;
   }
@@ -1219,12 +1423,8 @@ function liensInlineHtml(entry) {
   const liens = entry.liens || [];
   if (liens.length === 0) return `<span class="nc">n.c.</span>`;
   return liens
-    .map((l) =>
-      // isLinkable: defense-in-depth — a javascript: URL must never become clickable
-      isLinkable(l.url)
-        ? `<a href="${escapeHtml(l.url)}"${/^https?:/i.test(l.url) ? ` target="_blank" rel="noopener"` : ""}>${escapeHtml(l.texte)}</a>`
-        : `<span class="nc">${escapeHtml(l.texte)}</span>`
-    )
+    // safeAnchorHtml: defense-in-depth — a javascript: URL must never become clickable
+    .map((l) => safeAnchorHtml(l.url, l.texte) ?? `<span class="nc">${escapeHtml(l.texte)}</span>`)
     .join(" · ");
 }
 
@@ -1465,21 +1665,23 @@ function openInfoModal(title, htmlContent) {
 /* Animated exit of the shared info dialog (✕ / backdrop / Esc): the JS parks
  * its pending-close bookkeeping here so a re-open can cancel the exit
  * cleanly instead of leaking a stale animationend handler, a running safety
- * timer or a leftover .closing class. The dialog element is unique, so
- * module-level state holds at most ONE pending exit. */
-let dialogClosing = false;
-let dialogCloseTimer = null;
-let dialogCloseDone = null;
+ * timer or a leftover .closing class. The dialog element is unique, so this
+ * state holds at most ONE pending exit. */
+const infoDialogState = {
+  closing: false,   // an exit is in flight (re-open cancels it)
+  timer: null,      // 260 ms safety timer of the in-flight exit
+  done: null,       // animationend handler of the in-flight exit
+};
 
 /** Cancels a pending animated exit: clears the safety timer, detaches the
  *  pending animationend handler and drops the .closing class. Called before
  *  any re-open — without it, the handler parked by closeAnimated would still
  *  fire on the next animation and close the freshly re-opened panel. */
 function cancelPendingDialogClose(dialog) {
-  clearTimeout(dialogCloseTimer);
-  if (dialog && dialogCloseDone) dialog.removeEventListener("animationend", dialogCloseDone);
-  dialogCloseDone = null;
-  dialogClosing = false;
+  clearTimeout(infoDialogState.timer);
+  if (dialog && infoDialogState.done) dialog.removeEventListener("animationend", infoDialogState.done);
+  infoDialogState.done = null;
+  infoDialogState.closing = false;
   if (dialog) dialog.classList.remove("closing");
 }
 
@@ -1487,31 +1689,31 @@ function cancelPendingDialogClose(dialog) {
  *  backdrop-out) and defers the real close() to the matching animationend,
  *  with a 260 ms safety timer so a skipped animation never blocks closing.
  *  Reduced-motion matches and already-closed dialogs close natively instead.
- *  Idempotent while an exit is pending (dialogClosing guard): the in-flight
- *  animation finishes exactly once. */
+ *  Idempotent while an exit is pending (infoDialogState.closing guard): the
+ *  in-flight animation finishes exactly once. */
 function closeAnimated(dialog) {
-  if (!dialog || dialogClosing) return;
+  if (!dialog || infoDialogState.closing) return;
   if (!dialog.open || prefersReducedMotion()) {
     dialog.close();
     return;
   }
-  dialogClosing = true;
+  infoDialogState.closing = true;
   dialog.classList.add("closing");
   const done = (e) => {
     // Only the panel's own exit animation settles the close: unrelated
     // animationend events (child animations) bubble to the dialog too
     if (e && e.animationName !== "info-dialog-out") return;
-    clearTimeout(dialogCloseTimer);
+    clearTimeout(infoDialogState.timer);
     dialog.removeEventListener("animationend", done);
-    dialogCloseDone = null;
-    dialogClosing = false;
+    infoDialogState.done = null;
+    infoDialogState.closing = false;
     dialog.classList.remove("closing");
     dialog.close();
   };
-  dialogCloseDone = done;
+  infoDialogState.done = done;
   dialog.addEventListener("animationend", done);
   // Safety net: an animation that never reaches its end must not jam the dialog
-  dialogCloseTimer = setTimeout(() => {
+  infoDialogState.timer = setTimeout(() => {
     if (dialog.classList.contains("closing")) done();
   }, 260);
 }
@@ -1532,10 +1734,10 @@ function bindInfoDialog() {
     e.preventDefault(); // the native close is instant — play the animated exit instead
     closeAnimated(dialog);
   });
-  // The panel carries the game-detail body of currentGameEvent while open;
+  // The panel carries the game-detail body of nextgameUI.currentGameEvent while open;
   // any close (animated, native or programmatic) drops the marker so a later
   // pick can never re-render a dialog that is no longer on screen
-  dialog.addEventListener("close", () => { currentGameEvent = null; });
+  dialog.addEventListener("close", () => { nextgameUI.currentGameEvent = null; });
 }
 
 /** « Statut — <nom> » modal: the status pill + the full statutDetail value
@@ -1604,14 +1806,12 @@ function eventsCellHtml(entry) {
  *  (event → entry, same precedence as the chips). */
 function eventFieldsLineHtml(entry, event) {
   const bits = [];
-  const hours = timeRange(event?.heureDebut, event?.heureFin);
-  if (hours) bits.push(`🕘 ${escapeHtml(hours)}`);
-  const puissance = event?.puissance || entry?.puissance || null;
-  if (puissance) bits.push(`⚡ ${ncSpan(puissance)}`);
-  const prixHead = priceParts(event?.prix || entry?.prix || null)?.head || null;
+  const f = gameFacts(entry, event);
+  if (f.time) bits.push(`🕘 ${escapeHtml(f.time)}`);
+  if (f.puissance) bits.push(`⚡ ${ncSpan(f.puissance)}`);
+  const prixHead = priceParts(f.prix)?.head || null;
   if (prixHead) bits.push(`💶 ${escapeHtml(prixHead)}`);
-  const repliques = event?.repliques || entry?.repliques || null;
-  if (repliques) bits.push(`🛡 ${ncSpan(repliques)}`);
+  if (f.repliques) bits.push(`🛡 ${ncSpan(f.repliques)}`);
   return bits.length ? `<div class="ev-fields">${bits.join(" · ")}</div>` : "";
 }
 
@@ -1650,12 +1850,11 @@ function eventsDetailHtml(entry) {
 function liensCellHtml(entry) {
   const liens = entry.liens || [];
   if (liens.length === 0) return `<span class="nc">—</span>`;
-  const items = liens.map((l) =>
-    // isLinkable: same scheme guard as the popups (m3)
-    isLinkable(l.url)
-      ? `<li><a href="${escapeHtml(l.url)}"${/^https?:/i.test(l.url) ? ` target="_blank" rel="noopener"` : ""}>${escapeHtml(l.texte)}</a></li>`
-      : `<li class="nc">${escapeHtml(l.texte)}</li>`
-  );
+  const items = liens.map((l) => {
+    // safeAnchorHtml: same scheme guard as the popups (m3)
+    const a = safeAnchorHtml(l.url, l.texte);
+    return a ? `<li>${a}</li>` : `<li class="nc">${escapeHtml(l.texte)}</li>`;
+  });
   return `<ul class="liens-list">${items.join("")}</ul>`;
 }
 
@@ -1764,9 +1963,18 @@ function bindTableControls() {
   const search = document.getElementById("search-all");
   const dep = document.getElementById("dep-all");
   if (!search || !dep) return;
+  // ~120 ms debounce: every keystroke re-renders the whole tbody, so rapid
+  // typing waits for a pause — the final value is what gets filtered. An
+  // input value the state already reflects (a programmatic reset like
+  // scrollToEntry's clear between two keystrokes) skips the rebuild.
+  let searchTimer = null;
   search.addEventListener("input", () => {
-    state.search = search.value;
-    renderTable();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      if (search.value === state.search) return;
+      state.search = search.value;
+      renderTable();
+    }, 120);
   });
   dep.addEventListener("change", () => {
     state.depFilter = dep.value;
@@ -1810,10 +2018,8 @@ function renderSources() {
         const li = document.createElement("li");
         let host = url;
         try { host = new URL(url).hostname; } catch { /* relative URL unlikely */ }
-        // Same guard as the lien cells: only linkable schemes become <a> (m3)
-        li.innerHTML = isLinkable(url)
-          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(host)}</a> — ${escapeHtml(url)}`
-          : escapeHtml(url);
+        const a = safeAnchorHtml(url, host, { blank: true }); // linkable schemes only (m3)
+        li.innerHTML = a ? `${a} — ${escapeHtml(url)}` : escapeHtml(url);
         zone.appendChild(li);
       }
     }
@@ -1843,54 +2049,80 @@ function historyKindLabel(kind) {
   }
 }
 
+/** One row per audited array kind: the chip (count badge) and the detail
+ *  <li> (label + per-item rendering) share it, so a future audit field is
+ *  one new row. chipHtml/liLabel/itemHtml are null when the kind renders on
+ *  only one of the two surfaces (warnings chip-only, ignoredFields
+ *  detail-only). */
+const HISTORY_KINDS = [
+  {
+    key: "added",
+    chipHtml: (n) => `<span class="hist-chip c-add">+${n} ajoutées</span>`,
+    liLabel: "Ajoutées&nbsp;: ",
+    itemHtml: (id) => `<code>${escapeHtml(id)}</code>`,
+  },
+  {
+    key: "updated",
+    chipHtml: (n) => `<span class="hist-chip c-upd">~${n} modifiées</span>`,
+    liLabel: "Champs modifiés&nbsp;: ",
+    itemHtml: (u) => `<code>${escapeHtml(u.id)}</code> . ${escapeHtml(u.field)}`,
+  },
+  {
+    key: "moved",
+    chipHtml: (n) => `<span class="hist-chip c-mov">⇄ ${n} déplacées</span>`,
+    liLabel: "Déplacées&nbsp;: ",
+    itemHtml: (m) => `<code>${escapeHtml(m.id)}</code> ${escapeHtml(m.from)} → ${escapeHtml(m.to)}`,
+  },
+  {
+    key: "removedEvents",
+    chipHtml: (n) => `<span class="hist-chip c-del">🗑 ${n} parties purgées</span>`,
+    liLabel: "Parties purgées&nbsp;: ",
+    itemHtml: (r) => `<code>${escapeHtml(r.id)}</code> (${escapeHtml(r.region)})&nbsp;: ${escapeHtml(r.date)}`,
+  },
+  {
+    key: "manualKept",
+    chipHtml: (n) => `<span class="hist-chip">⏸ ${n} valeurs conservées</span>`,
+    liLabel: "Valeurs conservées (champs manuels)&nbsp;: ",
+    itemHtml: (m) => `<code>${escapeHtml(m.id)}</code> . ${escapeHtml(m.field)}`,
+  },
+  {
+    key: "warnings",
+    chipHtml: (n) => `<span class="hist-chip">⚠ ${n} avertissements</span>`,
+    liLabel: null,
+    itemHtml: null,
+  },
+  {
+    key: "ignoredFields",
+    chipHtml: null,
+    liLabel: "Champs ignorés (hors schéma)&nbsp;: ",
+    // Contract leaves the item shape open ({id, field} pairs or plain strings) — render both
+    itemHtml: (f) => (f && typeof f === "object"
+      ? `<code>${escapeHtml(f.id)}</code> . ${escapeHtml(f.field)}`
+      : escapeHtml(String(f))),
+  },
+];
+
 /** Only non-zero chips are rendered (additions, modifications, moves, purges,
  *  manual keeps, warnings). */
 function historyChipsHtml(h) {
-  const chips = [];
-  if ((h.added || []).length > 0) chips.push(`<span class="hist-chip c-add">+${h.added.length} ajoutées</span>`);
-  if ((h.updated || []).length > 0) chips.push(`<span class="hist-chip c-upd">~${h.updated.length} modifiées</span>`);
-  if ((h.moved || []).length > 0) chips.push(`<span class="hist-chip c-mov">⇄ ${h.moved.length} déplacées</span>`);
-  if ((h.removedEvents || []).length > 0) chips.push(`<span class="hist-chip c-del">🗑 ${h.removedEvents.length} parties purgées</span>`);
-  if ((h.manualKept || []).length > 0) chips.push(`<span class="hist-chip">⏸ ${h.manualKept.length} valeurs conservées</span>`);
-  if ((h.warnings || []).length > 0) chips.push(`<span class="hist-chip">⚠ ${h.warnings.length} avertissements</span>`);
-  return chips.join(" ");
+  return HISTORY_KINDS
+    .map((k) => {
+      const n = (h[k.key] || []).length;
+      return n > 0 && k.chipHtml ? k.chipHtml(n) : "";
+    })
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Expandable details: added ids / updated id+field / moved regions / removed
- *  event dates / manual-kept fields. */
+ *  event dates / manual-kept fields / ignored fields. */
 function historyDetailHtml(h) {
-  const parts = [];
-  if ((h.added || []).length > 0) {
-    parts.push(`<li>Ajoutées&nbsp;: ${h.added.map((id) => `<code>${escapeHtml(id)}</code>`).join(", ")}</li>`);
-  }
-  if ((h.updated || []).length > 0) {
-    const items = h.updated.map((u) => `<code>${escapeHtml(u.id)}</code> . ${escapeHtml(u.field)}`).join(", ");
-    parts.push(`<li>Champs modifiés&nbsp;: ${items}</li>`);
-  }
-  if ((h.moved || []).length > 0) {
-    const items = h.moved.map((m) => `<code>${escapeHtml(m.id)}</code> ${escapeHtml(m.from)} → ${escapeHtml(m.to)}`).join(", ");
-    parts.push(`<li>Déplacées&nbsp;: ${items}</li>`);
-  }
-  if ((h.removedEvents || []).length > 0) {
-    const items = h.removedEvents
-      .map((r) => `<code>${escapeHtml(r.id)}</code> (${escapeHtml(r.region)})&nbsp;: ${escapeHtml(r.date)}`)
-      .join(", ");
-    parts.push(`<li>Parties purgées&nbsp;: ${items}</li>`);
-  }
-  if ((h.manualKept || []).length > 0) {
-    const items = h.manualKept.map((m) => `<code>${escapeHtml(m.id)}</code> . ${escapeHtml(m.field)}`).join(", ");
-    parts.push(`<li>Valeurs conservées (champs manuels)&nbsp;: ${items}</li>`);
-  }
-  if ((h.ignoredFields || []).length > 0) {
-    // Contract leaves the item shape open ({id, field} pairs or plain strings) — render both
-    const items = h.ignoredFields.map((f) =>
-      f && typeof f === "object"
-        ? `<code>${escapeHtml(f.id)}</code> . ${escapeHtml(f.field)}`
-        : escapeHtml(String(f))
-    ).join(", ");
-    parts.push(`<li>Champs ignorés (hors schéma)&nbsp;: ${items}</li>`);
-  }
-  return parts.join("");
+  return HISTORY_KINDS
+    .map((k) => {
+      if (!k.liLabel || (h[k.key] || []).length === 0) return "";
+      return `<li>${k.liLabel}${h[k.key].map(k.itemHtml).join(", ")}</li>`;
+    })
+    .join("");
 }
 
 function historyErrorPart(h) {
@@ -1900,22 +2132,6 @@ function historyErrorPart(h) {
   return "";
 }
 
-/** True once real history entries are on screen; drives the section visibility
- *  together with agentConfigured (see updateHistorySection). */
-let historyShown = false;
-
-/** True once the connexions editor is revealed on the agent page (see
- *  initCredentials): keeps #historique visible even with an empty history and
- *  an unconfigured agent — the credentials GET answers regardless of the
- *  agent state, so the section must keep hosting the block in that case too. */
-let credentialsShown = false;
-
-/** True once the notes editor (« Mémoire de l'agent ») is revealed on the
- *  agent page (see initNotes): same visibility rule as the connexions
- *  editor — the notes GET answers regardless of the agent state, so
- *  #historique must stay hostable for it too. */
-let notesShown = false;
-
 /* -------- API-unreachable degradation (agent page, static deploys) -------- */
 
 /** Exact notice shown when the API (status/history) is unreachable at load —
@@ -1923,15 +2139,13 @@ let notesShown = false;
 const API_UNAVAILABLE_MSG =
   "Partie mise à jour automatique indisponible — les données affichées sont celles du fichier statique.";
 
-let apiUnavailable = false;
-
 /** Marks the auto-update part as unreachable and surfaces the notice once in
  *  the dedicated #api-degraded slot (idempotent: one message per section area).
  *  The pill stays hidden and failing sections keep their hide-on-failure rule;
  *  only the slot's hosting section is unhidden to make the notice readable. */
 function markApiUnavailable() {
-  if (apiUnavailable) return;
-  apiUnavailable = true;
+  if (statusUI.apiUnavailable) return;
+  statusUI.apiUnavailable = true;
   const slot = document.getElementById("api-degraded");
   if (!slot) return; // slot exists on the agent page only
   slot.textContent = API_UNAVAILABLE_MSG;
@@ -1941,7 +2155,7 @@ function markApiUnavailable() {
 /** A valid HTTP history answer proves the API is reachable again (e.g. a
  *  transient status blip marked the notice) → stop showing it. */
 function clearApiUnavailable() {
-  apiUnavailable = false;
+  statusUI.apiUnavailable = false;
   const slot = document.getElementById("api-degraded");
   if (slot) slot.hidden = true;
 }
@@ -1955,15 +2169,15 @@ function updateHistorySection() {
   const section = document.getElementById("historique");
   const list = document.getElementById("history-list");
   if (!section || !list) return;
-  if (!historyShown && !agentConfigured && !apiUnavailable && !credentialsShown && !notesShown) {
+  if (!statusUI.historyShown && !statusUI.agentConfigured && !statusUI.apiUnavailable && !statusUI.credentialsShown && !statusUI.notesShown) {
     section.hidden = true;
     return;
   }
   // The notice replaces the placeholder when the API is unreachable; a
   // previously rendered placeholder must not linger next to it
-  if (!historyShown && !apiUnavailable) {
+  if (!statusUI.historyShown && !statusUI.apiUnavailable) {
     list.innerHTML = `<p class="hist-empty">Aucun historique pour le moment — les mises à jour automatiques apparaîtront ici.</p>`;
-  } else if (!historyShown) {
+  } else if (!statusUI.historyShown) {
     list.innerHTML = "";
   }
   section.hidden = false;
@@ -1976,7 +2190,7 @@ function renderHistory(entries) {
   const list = document.getElementById("history-list");
   if (!section || !list) return;
   if (!Array.isArray(entries) || entries.length === 0) {
-    historyShown = false;
+    statusUI.historyShown = false;
     updateHistorySection();
     return;
   }
@@ -1998,7 +2212,7 @@ function renderHistory(entries) {
       ${detail ? `<details><summary>Détails</summary><ul>${detail}</ul></details>` : ""}`;
     list.appendChild(item);
   }
-  historyShown = true;
+  statusUI.historyShown = true;
   section.hidden = false;
 }
 
@@ -2009,7 +2223,7 @@ async function loadHistory() {
     const res = await fetch(apiUrl(`/api/history?limit=${HISTORY_LIMIT}`));
     if (!res.ok) {
       markApiUnavailable();
-      historyShown = false;
+      statusUI.historyShown = false;
       updateHistorySection();
       return;
     }
@@ -2019,7 +2233,7 @@ async function loadHistory() {
     renderHistory(json.entries || []);
   } catch {
     markApiUnavailable();
-    historyShown = false;
+    statusUI.historyShown = false;
     updateHistorySection();
   }
 }
@@ -2030,9 +2244,115 @@ function syncHistoryVisibility() {
   updateHistorySection();
 }
 
+/* ------------------------------ SSE + poll-fallback machinery ------------------------------ */
+
+/* Three panels consume the same live-session shape (workflow activity,
+ * browser screen, chat waiting): ONE SSE stream — a named "snapshot" frame
+ * then unnamed frames — plus a bounded polling fallback after consecutive
+ * stream errors. openSseStream()/runBoundedPoll() own the shared plumbing;
+ * each panel keeps its tick body and its own state object (owner.es /
+ * owner.errCount for the stream, owner.pollToken/pollTimer/pollStarted for
+ * the fallback), so lifecycle semantics stay per-panel and identical. */
+
+/**
+ * Opens the SSE stream for one panel exactly once (owner.es guards: the
+ * delivering stream is never restarted here). "snapshot" frames reach
+ * onSnapshot, unnamed frames onFrame, both JSON-parsed (unparsable frames
+ * are ignored). After `errLimit` consecutive errors the stream closes and
+ * startPoll() takes over. Returns the stream's stopper (null when no
+ * EventSource exists and the fallback was entered instead).
+ */
+function openSseStream(owner, path, { onSnapshot, onFrame, errLimit, startPoll }) {
+  if (owner.es) return null; // already streaming
+  if (typeof EventSource === "undefined") {
+    startPoll(); // very old browser: poll instead
+    return null;
+  }
+  owner.errCount = 0;
+  const es = new EventSource(apiUrl(path)); // GET: open by design (no credentials)
+  owner.es = es;
+  es.onopen = () => {
+    owner.errCount = 0; // successful (re)connection resets the failure streak
+  };
+  es.addEventListener("snapshot", (e) => {
+    try {
+      onSnapshot(JSON.parse(e.data));
+    } catch {
+      /* ignored frame */
+    }
+  });
+  es.onmessage = (e) => {
+    try {
+      onFrame(JSON.parse(e.data));
+    } catch {
+      /* ignored frame */
+    }
+  };
+  es.onerror = () => {
+    if (!owner.es) return; // panel already moved on (e.g. waiting session ended)
+    owner.errCount += 1;
+    if (owner.errCount >= errLimit) {
+      // Persistent failure: close the stream and fall back to polling
+      stopSseStream(owner);
+      startPoll();
+    }
+  };
+  return () => stopSseStream(owner);
+}
+
+/** Closes a panel's SSE stream and clears its handle (idempotent). */
+function stopSseStream(owner) {
+  if (owner.es) {
+    owner.es.close();
+    owner.es = null;
+  }
+}
+
+/** Clears a panel's fallback poller — in-flight tick results are discarded
+ *  via the generation token (idempotent). */
+function stopBoundedPoll(owner) {
+  owner.pollToken = null;
+  if (owner.pollTimer) {
+    clearTimeout(owner.pollTimer);
+    owner.pollTimer = null;
+  }
+}
+
+/**
+ * One bounded fallback poller per panel: tick(token) runs immediately and
+ * every `ms`; true schedules the next round, false stops it (the tick body
+ * stops the poll itself when it needs bookkeeping). The `maxMs` budget ends
+ * the loop through the panel's own `onBound` deadline behavior. token seals
+ * the in-flight results: stopBoundedPoll() invalidates them (a newer
+ * fallback round supersedes the old one).
+ */
+function runBoundedPoll(owner, { ms, maxMs, onBound, tick }) {
+  stopBoundedPoll(owner); // single fallback at a time
+  owner.pollStarted = Date.now();
+  const token = owner.pollStarted;
+  owner.pollToken = token;
+  const loop = async () => {
+    if (owner.pollToken !== token) return;
+    const again = await tick(token);
+    // A tick that stopped the poll elsewhere meanwhile must not reschedule
+    if (!again || owner.pollToken !== token) return;
+    if (Date.now() - owner.pollStarted > maxMs) {
+      stopBoundedPoll(owner);
+      onBound?.();
+      return;
+    }
+    owner.pollTimer = setTimeout(loop, ms);
+  };
+  loop();
+}
+
 /* ------------------------------ Activité de l'agent (workflow live) ------------------------------ */
 
-const KIND_LABEL = { maintenance: "Mise à jour automatique", interactive: "Exécution interactive" };
+/** Run-kind labels for the workflow run header. The public workflow log only
+ *  ever carries "maintenance" and "chat" (the "nextgame" kind stays on the
+ *  private /api/nextgame/workflow channel — no public label by design);
+ *  anything else falls through kindLabel to the raw kind. */
+const KIND_LABEL = { maintenance: "Mise à jour automatique", chat: "Discussion avec l'agent" };
 
 /** Mutable live-workflow state; single owner of the EventSource, the fallback
  *  poller and the post-finish collapse timer (never duplicated — see
@@ -2069,8 +2389,7 @@ function formatTimeSeconds(iso) {
   const ms = timestampMs(iso);
   if (ms === null) return null;
   const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 }
 
 /** One workflow event → one DOM node (or null for unknown types). Shared by
@@ -2298,46 +2617,16 @@ function startLiveRun(runMeta, events) {
  *  reconnects — the delivering EventSource is never restarted here). */
 function startStream() {
   if (wf.es) return;
-  if (typeof EventSource === "undefined") {
-    startPollFallback(); // very old browser: poll instead
-    return;
-  }
-  wf.errCount = 0;
-  const es = new EventSource(apiUrl(WORKFLOW_STREAM_PATH)); // no credentials: GETs are open by design
-  wf.es = es;
-  es.onopen = () => {
-    wf.errCount = 0; // successful (re)connection resets the failure streak
-  };
-  es.addEventListener("snapshot", (e) => {
-    try {
-      onSnapshot(JSON.parse(e.data));
-    } catch {
-      /* ignored frame */
-    }
+  openSseStream(wf, WORKFLOW_STREAM_PATH, {
+    onSnapshot,
+    onFrame: handleLiveEvent,
+    errLimit: WORKFLOW_ERR_LIMIT,
+    startPoll: startPollFallback,
   });
-  es.onmessage = (e) => {
-    try {
-      handleLiveEvent(JSON.parse(e.data));
-    } catch {
-      /* ignored frame */
-    }
-  };
-  es.onerror = () => {
-    wf.errCount += 1;
-    // Persistent failure: close the stream and fall back to polling while the
-    // run is going (bounded, see startPollFallback).
-    if (wf.errCount >= WORKFLOW_ERR_LIMIT) {
-      stopStream();
-      startPollFallback();
-    }
-  };
 }
 
 function stopStream() {
-  if (wf.es) {
-    wf.es.close();
-    wf.es = null;
-  }
+  stopSseStream(wf);
 }
 
 /** Applies a workflow snapshot (from the SSE 'snapshot' frame or from a
@@ -2387,54 +2676,42 @@ function handleLiveEvent(ev) {
 /** SSE fallback: poll the workflow snapshot every 2 s while a run is running
  *  (bounded at 50 min). Each tick replaces the view wholesale (dedupe-safe). */
 function startPollFallback() {
-  stopPollFallback(); // single fallback at a time
-  wf.pollStarted = Date.now();
-  const token = wf.pollStarted;
-  wf.pollToken = token;
-  const tick = async () => {
-    if (wf.pollToken !== token) return;
-    try {
-      const res = await fetch(apiUrl(WORKFLOW_PATH));
-      if (res.ok) {
-        const snap = await res.json();
-        if (snap && snap.run && snap.run.running) {
-          wf.run = snap.run;
-          wf.events = Array.isArray(snap.events) ? snap.events : [];
-          renderLiveView(false);
-        } else {
-          // Run gone / finished while the stream was out
-          wf.run = null;
-          wf.events = Array.isArray(snap?.events) ? snap.events : [];
-          stopPollFallback();
-          renderIdleView(wf.events);
-          return;
-        }
+  runBoundedPoll(wf, { ms: WORKFLOW_POLL_MS, maxMs: WORKFLOW_POLL_MAX_MS, tick: pollWorkflowTick });
+}
+
+async function pollWorkflowTick() {
+  try {
+    const res = await fetch(apiUrl(WORKFLOW_PATH));
+    if (res.ok) {
+      const snap = await res.json();
+      if (snap && snap.run && snap.run.running) {
+        wf.run = snap.run;
+        wf.events = Array.isArray(snap.events) ? snap.events : [];
+        renderLiveView(false);
+      } else {
+        // Run gone / finished while the stream was out
+        wf.run = null;
+        wf.events = Array.isArray(snap?.events) ? snap.events : [];
+        stopPollFallback();
+        renderIdleView(wf.events);
+        return false;
       }
-    } catch {
-      /* transient: keep polling until the bound */
     }
-    if (Date.now() - wf.pollStarted > WORKFLOW_POLL_MAX_MS) {
-      stopPollFallback(); // bound reached: leave the last known view on screen
-      return;
-    }
-    wf.pollTimer = setTimeout(tick, WORKFLOW_POLL_MS);
-  };
-  tick();
+  } catch {
+    /* transient: keep polling until the bound */
+  }
+  return true;
 }
 
 function stopPollFallback() {
-  wf.pollToken = null; // in-flight tick results are discarded via the token
-  if (wf.pollTimer) {
-    clearTimeout(wf.pollTimer);
-    wf.pollTimer = null;
-  }
+  stopBoundedPoll(wf);
 }
 
 /** Fetches the workflow snapshot and renders it. Used at bootstrap, right
  *  after a trigger (202), and when the status poller sees a run end. Gate:
  *  never fetches/shows for an unconfigured agent. */
 async function refreshWorkflow() {
-  if (!agentConfigured) return false;
+  if (!statusUI.agentConfigured) return false;
   try {
     const res = await fetch(apiUrl(WORKFLOW_PATH));
     if (!res.ok) return false;
@@ -2459,9 +2736,10 @@ async function initAgentActivity() {
 
 /* ------------------------------ Écran de l'agent (browser screenshot) ------------------------------ */
 
-/** Mutable screen-panel state; single owner of the EventSource and the
- *  fallback poller (same single-owner pattern as wf). Named `screenPanel`
- *  rather than `screen` to avoid shadowing the platform's window.screen. */
+/** Mutable screen-panel state; single owner of the EventSource, the
+ *  fallback poller, the lightbox overlay and its focus return (same
+ *  single-owner pattern as wf). Named `screenPanel` rather than `screen` to
+ *  avoid shadowing the platform's window.screen. */
 const screenPanel = {
   es: null,          // live SSE EventSource (null when closed)
   errCount: 0,       // consecutive SSE errors → poll fallback
@@ -2470,6 +2748,8 @@ const screenPanel = {
   pollStarted: 0,    // fallback start instant (bounded by WORKFLOW_POLL_MAX_MS)
   readopted: false,  // poll→stream hand-back: tried at most once per fallback round
   lastRenderedTs: null, // raw ts of the last successfully rendered frame (fresh-capture gate)
+  lightbox: null,          // lazily created zoom overlay (null until first open)
+  lightboxReturnFocus: null, // thumbnail to restore focus to on close
 };
 
 /** French "03/11/2026 15:05:32" for the frame caption (seconds matter —
@@ -2511,9 +2791,9 @@ function renderScreenTabs(tabs) {
     } catch {
       /* opaque/empty url: keep the raw text */
     }
-    const label = `#${id === null ? "?" : id} ${chatPreviewLine(host, 24)}`;
+    const label = `#${id === null ? "?" : id} ${previewLine(host, 24)}`;
     const titleHtml = title
-      ? ` <em>${escapeHtml(chatPreviewLine(title, 26))}</em>`
+      ? ` <em>${escapeHtml(previewLine(title, 26))}</em>`
       : "";
     const tip = [title, url].filter(Boolean).join(" — ");
     const tipAttr = tip ? ` title="${escapeHtml(tip)}"` : "";
@@ -2606,64 +2886,34 @@ function onScreenFrameMessage(msg) {
   renderScreenTabs(msg.tabs);
 }
 
+/** (Re)connect snapshot, never a live arrival → never auto-opens (only the
+ *  frame/tabs render; identical-ts repeats stay silent via the tracker). */
+function onScreenSnapshot(snap) {
+  if (snap && typeof snap === "object") {
+    renderScreenFrame(snap.frame, { live: false });
+    renderScreenTabs(snap.tabs);
+  }
+}
+
 /** Opens the SSE stream exactly once (single-owner guard, mirrored from
  *  startStream): named snapshot event → frame-or-null render; unnamed events →
  *  one frame per capture; persistent errors → poll fallback. */
 function startScreenStream() {
   if (screenPanel.es) return;
-  if (typeof EventSource === "undefined") {
-    startScreenPollFallback(); // very old browser: poll instead
-    return;
-  }
-  screenPanel.errCount = 0;
-  const es = new EventSource(apiUrl(SCREEN_STREAM_PATH)); // GET-only, no credentials involved
-  screenPanel.es = es;
-  es.onopen = () => {
-    screenPanel.errCount = 0; // successful (re)connection resets the failure streak
-  };
-  es.addEventListener("snapshot", (e) => {
-    try {
-      const snap = JSON.parse(e.data);
-      // (Re)connect snapshot, never a live arrival → never auto-opens
-      if (snap && typeof snap === "object") {
-        renderScreenFrame(snap.frame, { live: false });
-        renderScreenTabs(snap.tabs);
-      }
-    } catch {
-      /* ignored frame */
-    }
+  openSseStream(screenPanel, SCREEN_STREAM_PATH, {
+    onSnapshot: onScreenSnapshot,
+    onFrame: onScreenFrameMessage,
+    errLimit: WORKFLOW_ERR_LIMIT,
+    startPoll: startScreenPollFallback,
   });
-  es.onmessage = (e) => {
-    try {
-      onScreenFrameMessage(JSON.parse(e.data));
-    } catch {
-      /* ignored frame */
-    }
-  };
-  es.onerror = () => {
-    screenPanel.errCount += 1;
-    // Persistent failure: close the stream and fall back to polling (bounded,
-    // see startScreenPollFallback) — mirrors the workflow fallback lifecycle.
-    if (screenPanel.errCount >= WORKFLOW_ERR_LIMIT) {
-      stopScreenStream();
-      startScreenPollFallback();
-    }
-  };
 }
 
 function stopScreenStream() {
-  if (screenPanel.es) {
-    screenPanel.es.close();
-    screenPanel.es = null;
-  }
+  stopSseStream(screenPanel);
 }
 
 function stopScreenPollFallback() {
-  screenPanel.pollToken = null; // in-flight tick results are discarded via the token
-  if (screenPanel.pollTimer) {
-    clearTimeout(screenPanel.pollTimer);
-    screenPanel.pollTimer = null;
-  }
+  stopBoundedPoll(screenPanel);
 }
 
 /** SSE fallback: poll the snapshot endpoint at the workflow fallback cadence
@@ -2676,48 +2926,40 @@ function stopScreenPollFallback() {
  *  unconfigured mid-session: a stable server state → degraded note, polling
  *  stops. */
 function startScreenPollFallback() {
-  stopScreenPollFallback(); // single fallback at a time
-  screenPanel.pollStarted = Date.now();
   screenPanel.readopted = false;
-  const token = screenPanel.pollStarted;
-  screenPanel.pollToken = token;
-  const tick = async () => {
-    if (screenPanel.pollToken !== token) return;
-    try {
-      const res = await fetch(apiUrl(SCREEN_PATH));
-      if (res.ok) {
-        const snap = await res.json();
-        // Poll tick = live arrival (may auto-open); identical-ts repeats of
-        // the same capture stay silent via the tracker inside renderScreenFrame
-        if (snap && typeof snap === "object") {
-          renderScreenFrame(snap.frame, { live: true });
-          renderScreenTabs(snap.tabs);
-        }
-        if (!screenPanel.readopted && typeof EventSource !== "undefined") {
-          // First healthy reply: hand consumption back to the stream. Only
-          // when EventSource exists at all — without it the stream can never
-          // start and the hand-back would re-enter this fallback instantly
-          // (runaway fetch loop); the poll keeps its cadence and bound.
-          screenPanel.readopted = true;
-          stopScreenPollFallback();
-          startScreenStream();
-          return;
-        }
-      } else if (res.status === 503) {
-        stopScreenPollFallback();
-        showScreenNote("Écran de l'agent indisponible — agent non configuré.");
-        return;
+  runBoundedPoll(screenPanel, { ms: WORKFLOW_POLL_MS, maxMs: WORKFLOW_POLL_MAX_MS, tick: pollScreenTick });
+}
+
+async function pollScreenTick() {
+  try {
+    const res = await fetch(apiUrl(SCREEN_PATH));
+    if (res.ok) {
+      const snap = await res.json();
+      // Poll tick = live arrival (may auto-open); identical-ts repeats of
+      // the same capture stay silent via the tracker inside renderScreenFrame
+      if (snap && typeof snap === "object") {
+        renderScreenFrame(snap.frame, { live: true });
+        renderScreenTabs(snap.tabs);
       }
-    } catch {
-      /* transient: keep polling until the bound */
+      if (!screenPanel.readopted && typeof EventSource !== "undefined") {
+        // First healthy reply: hand consumption back to the stream. Only
+        // when EventSource exists at all — without it the stream can never
+        // start and the hand-back would re-enter this fallback instantly
+        // (runaway fetch loop); the poll keeps its cadence and bound.
+        screenPanel.readopted = true;
+        stopScreenPollFallback();
+        startScreenStream();
+        return false;
+      }
+    } else if (res.status === 503) {
+      stopScreenPollFallback();
+      showScreenNote("Écran de l'agent indisponible — agent non configuré.");
+      return false;
     }
-    if (Date.now() - screenPanel.pollStarted > WORKFLOW_POLL_MAX_MS) {
-      stopScreenPollFallback(); // bound reached: leave the last known view on screen
-      return;
-    }
-    screenPanel.pollTimer = setTimeout(tick, WORKFLOW_POLL_MS);
-  };
-  tick();
+  } catch {
+    /* transient: keep polling until the bound */
+  }
+  return true;
 }
 
 /** Bootstrap (same gate as #agent-activity — see init): unhide the panel, show
@@ -2732,13 +2974,13 @@ function initAgentScreen() {
   // here. Every other unconfigured case keeps the panel hidden (same rule as
   // the workflow block).
   if (REMOTE_MODE) {
-    if (agentConfigured) {
+    if (statusUI.agentConfigured) {
       block.hidden = false;
       showScreenNote("Écran de l'agent : disponible uniquement sur le serveur dynamique (VPS).");
     }
     return;
   }
-  if (!agentConfigured) return;
+  if (!statusUI.agentConfigured) return;
   block.hidden = false;
   showScreenNote("Aucune capture pour le moment — l'agent n'a pas encore navigué.");
   bindScreenLightbox();
@@ -2756,15 +2998,9 @@ function initAgentScreen() {
  *  lazily once (no chat/agent.html change needed), its payload is reset on
  *  close. */
 
-/** Lazily created overlay root (null until the first open). */
-let screenLightbox = null;
-
-/** Thumbnail to restore focus to on close (kept across the open session). */
-let screenLightboxReturnFocus = null;
-
 /** Builds the overlay once and keeps it hidden; returns the root. */
 function ensureScreenLightbox() {
-  if (screenLightbox) return screenLightbox;
+  if (screenPanel.lightbox) return screenPanel.lightbox;
   const overlay = document.createElement("div");
   overlay.className = "screen-lightbox";
   overlay.hidden = true;
@@ -2781,7 +3017,7 @@ function ensureScreenLightbox() {
   document.body.appendChild(overlay);
   overlay.querySelector(".screen-lightbox-backdrop").addEventListener("click", closeScreenLightbox);
   overlay.querySelector(".screen-lightbox-close").addEventListener("click", closeScreenLightbox);
-  screenLightbox = overlay;
+  screenPanel.lightbox = overlay;
   return overlay;
 }
 
@@ -2816,7 +3052,7 @@ function openScreenLightbox() {
     captionHtml = clone.innerHTML;
   }
   overlay.querySelector(".screen-lightbox-caption").innerHTML = captionHtml;
-  screenLightboxReturnFocus =
+  screenPanel.lightboxReturnFocus =
     document.activeElement instanceof HTMLElement ? document.activeElement : img;
   overlay.hidden = false;
   // Scroll lock while the overlay is up (same pattern as html.nav-open)
@@ -2828,17 +3064,18 @@ function openScreenLightbox() {
 /** Closes the overlay and clears its payload (a stale frame must not flash
  *  on a later open), then restores the focus. */
 function closeScreenLightbox() {
-  if (!screenLightbox || screenLightbox.hidden) return;
-  screenLightbox.hidden = true;
+  const lightbox = screenPanel.lightbox;
+  if (!lightbox || lightbox.hidden) return;
+  lightbox.hidden = true;
   document.documentElement.classList.remove("screen-lightbox-open");
-  const view = screenLightbox.querySelector(".screen-lightbox-img");
+  const view = lightbox.querySelector(".screen-lightbox-img");
   if (view) view.removeAttribute("src");
-  const caption = screenLightbox.querySelector(".screen-lightbox-caption");
+  const caption = lightbox.querySelector(".screen-lightbox-caption");
   if (caption) caption.innerHTML = "";
   document.removeEventListener("keydown", onScreenLightboxKeydown);
-  const back = screenLightboxReturnFocus;
+  const back = screenPanel.lightboxReturnFocus;
   if (back && document.contains(back)) back.focus();
-  screenLightboxReturnFocus = null;
+  screenPanel.lightboxReturnFocus = null;
 }
 
 /** One-time bindings on the shared thumbnail: click opens, Enter/Space on the
@@ -3071,22 +3308,22 @@ function sendTakeoverType() {
 
 /** One POST /api/agent/browser/input + its French status lines (409 /
  *  400 / 401 / 503 / network), then nothing more: a succeeding frame
- *  refresh and capture arrive through the screen SSE stream naturally. */
+ *  refresh and capture arrive through the screen SSE stream naturally. The
+ *  takeover keeps its own operator-facing status vocabulary (its statuses
+ *  read differently from the agent-page POSTs): the 409/503/401 lines flow
+ *  through describeStatus() with takeover-local strings, while the generic
+ *  400+ line stays hand-written — the takeover prefixes the server's error
+ *  detail where describeStatus's passthrough would surface it bare. The
+ *  request shape and the network-failure prefix remain shared. */
 async function sendTakeoverInput(payload) {
   setTakeoverStatus("Envoi…");
-  let res;
-  try {
-    res = await fetch(apiUrl(SCREEN_INPUT_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    setTakeoverStatus("Serveur injoignable (prise en main refusée).");
+  const res = await postJson(SCREEN_INPUT_PATH, payload);
+  if (res.networkError) {
+    setTakeoverStatus(serverUnreachableMsg("(prise en main refusée)", { sep: " " }));
     return;
   }
   if (res.ok) {
-    const data = await res.json().catch(() => ({}));
+    const data = res.body;
     switch (payload.kind) {
       case "goto": {
         const url = data && typeof data.url === "string" ? data.url : "";
@@ -3117,14 +3354,20 @@ async function sendTakeoverInput(payload) {
     }
     return;
   }
-  if (res.status === 409) {
-    setTakeoverStatus("Run actif — reprends après la fin du run.");
-  } else if (res.status === 503) {
-    setTakeoverStatus("Navigateur indisponible — agent non configuré.");
-  } else if (res.status === 401) {
-    setTakeoverStatus("Autorisation refusée (jeton requis).");
+  if (res.status === 409 || res.status === 503 || res.status === 401) {
+    setTakeoverStatus(describeStatus(res, {
+      unauthorized: "Autorisation refusée (jeton requis).",
+      busy: "Run actif — reprends après la fin du run.",
+      unavailable: "Navigateur indisponible — agent non configuré.",
+      // Required by describeStatus but unreachable here: the guard above
+      // leaves only the three statuses, each with its own spec line.
+      fail: (s) => `Échec de la saisie (${s}) : HTTP ${s}`,
+    }));
   } else {
-    const data = await res.json().catch(() => ({}));
+    // Hand-written on purpose: this line composes the takeover's own prefix
+    // with the server's error detail, while describeStatus's passthrough
+    // would surface the detail bare (and fail() cannot read the body).
+    const data = res.body;
     const detail =
       data && typeof data.error === "string" ? data.error : `HTTP ${res.status}`;
     setTakeoverStatus(`Échec de la saisie (${res.status}) : ${detail}`);
@@ -3142,7 +3385,7 @@ function renderAgentPill(status) {
     pill.hidden = true;
     return false;
   }
-  agentConfigured = Boolean(status.agent.configured);
+  statusUI.agentConfigured = Boolean(status.agent.configured);
   const agent = status.agent;
   pill.hidden = false;
   pill.className = "agent-pill";
@@ -3186,44 +3429,44 @@ function renderAgentPill(status) {
   return true;
 }
 
+/**
+ * One shared render fan-out behind every /api/status answer: the pill and
+ * every dependent block (run button, schedule editor, nextgame editor, browser
+ * reset block, tracker card, history visibility). `status` is the fresh
+ * payload on success; null after a failed fetch — the pill hides and the
+ * blocks re-render from the last known payload (statusUI.lastAgentStatus), the same
+ * values the failure paths always passed on.
+ */
+function renderStatusDerived(status) {
+  const known = status ?? statusUI.lastAgentStatus;
+  if (status) statusUI.lastAgentStatus = status;
+  renderAgentPill(status);
+  updateRunButtonVisibility(known);
+  renderScheduleEditor(known);
+  renderNextGameScheduleEditor();
+  renderBrowserClearBlock(known);
+  renderNextGame();
+  syncHistoryVisibility();
+}
+
 /** Fetch /api/status once; on failure the pill simply stays hidden (no error
  *  box). The run button is re-evaluated from the last known status so a failed
  *  fetch never leaves it stuck disabled mid-run outside the poller. */
 async function loadAgentStatus() {
+  let status = null;
   try {
     const res = await fetch(apiUrl("/api/status"));
-    if (!res.ok) {
-      markApiUnavailable();
-      renderAgentPill(null);
-      updateRunButtonVisibility(lastAgentStatus);
-      renderScheduleEditor(lastAgentStatus);
-      renderNextGameScheduleEditor();
-      renderBrowserClearBlock(lastAgentStatus);
-      renderNextGame();
-      syncHistoryVisibility();
-      return null;
-    }
-    const status = await res.json();
-    lastAgentStatus = status;
-    renderAgentPill(status);
-    updateRunButtonVisibility(status);
-    renderScheduleEditor(status);
-    renderNextGameScheduleEditor();
-    renderBrowserClearBlock(status);
-    renderNextGame();
-    syncHistoryVisibility();
-    return status;
+    if (res.ok) status = await res.json();
   } catch {
-    markApiUnavailable(); // network error: treat the API as unreachable
-    renderAgentPill(null);
-    updateRunButtonVisibility(lastAgentStatus);
-    renderScheduleEditor(lastAgentStatus);
-    renderNextGameScheduleEditor();
-    renderBrowserClearBlock(lastAgentStatus);
-    renderNextGame();
-    syncHistoryVisibility();
-    return null;
+    /* network error: status stays null */
   }
+  if (status) {
+    renderStatusDerived(status);
+    return status;
+  }
+  markApiUnavailable(); // network error or non-OK: treat the API as unreachable
+  renderStatusDerived(null);
+  return null;
 }
 
 /** "Lancer la mise à jour": visible only when the agent is configured. On a
@@ -3255,26 +3498,21 @@ async function triggerAgentUpdate() {
   const btn = document.getElementById("agent-update-btn");
   if (btn) btn.disabled = true;
   showAgentMessage("");
-  try {
-    const res = await fetch(apiUrl("/api/agent/update"), { method: "POST" });
-    if (res.status === 202) {
-      if (btn) btn.textContent = "Exécution en cours…";
-      renderPollingPill();
-      showAgentMessage("Mise à jour lancée.");
-      pollAgentStatus();
-      void refreshWorkflow(); // open the live activity view for the new run
-      return;
-    }
-    if (res.status === 409) {
-      showAgentMessage("Une mise à jour est déjà en cours.");
-    } else if (res.status === 503) {
-      showAgentMessage("Agent indisponible pour le moment.");
-    } else {
-      showAgentMessage(`Échec du lancement (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showAgentMessage("Serveur injoignable — mise à jour non lancée.");
+  const res = await postJson(AGENT_UPDATE_PATH);
+  if (res.status === 202) {
+    if (btn) btn.textContent = "Exécution en cours…";
+    renderPollingPill();
+    showAgentMessage("Mise à jour lancée.");
+    pollAgentStatus();
+    void refreshWorkflow(); // open the live activity view for the new run
+    return;
   }
+  showAgentMessage(describeStatus(res, {
+    network: serverUnreachableMsg("mise à jour non lancée"),
+    busy: "Une mise à jour est déjà en cours.",
+    unavailable: AGENT_UNAVAILABLE_MSG,
+    fail: (s) => `Échec du lancement (code HTTP ${s}).`,
+  }));
   if (btn) btn.disabled = false; // only reached on failure: 202 keeps it disabled while polling
 }
 
@@ -3285,30 +3523,20 @@ async function triggerAgentUpdate() {
  *  REMOTE_MODE; the delegation binding is agent-page-only too). */
 async function stopAgentRun() {
   showAgentMessage("");
-  try {
-    const res = await fetch(apiUrl(AGENT_STOP_PATH), { method: "POST" });
-    if (res.ok) {
-      let body = null;
-      try {
-        body = await res.json();
-      } catch {
-        /* malformed body: fall through to the "déjà terminée" reading */
-      }
-      showAgentMessage(
-        body && body.stopped
-          ? "Arrêt demandé — l'exécution va s'interrompre."
-          : "L'exécution s'est déjà terminée.",
-      );
-      return;
-    }
-    if (res.status === 401) {
-      showAgentMessage("Accès refusé — l'arrêt exige le jeton d'authentification du serveur.");
-    } else {
-      showAgentMessage(`Échec de l'arrêt (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showAgentMessage("Serveur injoignable — arrêt non envoyé.");
+  const res = await postJson(AGENT_STOP_PATH);
+  if (res.ok) {
+    showAgentMessage(
+      res.body && res.body.stopped
+        ? "Arrêt demandé — l'exécution va s'interrompre."
+        : "L'exécution s'est déjà terminée.",
+    );
+    return;
   }
+  showAgentMessage(describeStatus(res, {
+    network: serverUnreachableMsg("arrêt non envoyé"),
+    auth: "l'arrêt",
+    fail: (s) => `Échec de l'arrêt (code HTTP ${s}).`,
+  }));
 }
 
 /** Optimistic pill state between the 202 and the first poll. */
@@ -3321,6 +3549,10 @@ function renderPollingPill() {
   pill.innerHTML = `<span class="pill-dot"></span>Exécution en cours…`;
 }
 
+/** Generation token of the run poller (the same {token} shape the SSE
+ *  fallback pollers use): a newer poll supersedes the previous one. */
+const statusPoll = { token: null };
+
 /** Poll /api/status while the agent runs (≤ AGENT_POLL_MAX_MS); afterwards
  *  reload /api/data + /api/history and refresh the pill.
  *
@@ -3332,9 +3564,9 @@ function renderPollingPill() {
  *    state) instead of flickering to hidden. */
 function pollAgentStatus() {
   const started = Date.now();
-  pollAgentStatus.active = started; // token: a newer poll supersedes this one
+  statusPoll.token = started;
   const tick = async () => {
-    if (pollAgentStatus.active !== started) return;
+    if (statusPoll.token !== started) return;
     try {
       const res = await fetch(apiUrl("/api/status"));
       if (res.ok) {
@@ -3342,11 +3574,7 @@ function pollAgentStatus() {
         // A well-formed payload only: anything else is transient — the pill,
         // button and running state keep their last known values.
         if (status && status.agent) {
-          lastAgentStatus = status;
-          renderAgentPill(status);
-          updateRunButtonVisibility(status);
-          renderScheduleEditor(status);
-          renderBrowserClearBlock(status);
+          renderStatusDerived(status);
           if (status.agent.running === false) {
             // Run confirmed finished by the server: refresh what it can change
             await refreshData();
@@ -3364,7 +3592,7 @@ function pollAgentStatus() {
       // history), then re-enable the button so the user can retry — a retry
       // POST is safe because the server answers 409 while a run is still live.
       await loadAgentStatus();
-      if (lastAgentStatus?.agent && lastAgentStatus.agent.running === false) {
+      if (statusUI.lastAgentStatus?.agent && statusUI.lastAgentStatus.agent.running === false) {
         // Confirmed finished after all: plain confirmation, data refresh below
         showAgentMessage("Mise à jour terminée.");
         await refreshData();
@@ -3387,13 +3615,14 @@ function pollAgentStatus() {
 
 /* ------------------------------ Planification (weekday schedule editor) ------------------------------ */
 
-/** Last server-side schedule rendered into the editor (normalized shape —
- *  see normalizeSchedule): the baseline of the unsaved-edit pin. A status
- *  poll re-rendering the SAME values must not wipe edits mid-selection (the
+/** Schedule-editor UI state: scheduleRendered is the last server-side
+ *  schedule rendered into the editor (normalized shape — see
+ *  normalizeSchedule): the baseline of the unsaved-edit pin. A status poll
+ *  re-rendering the SAME values must not wipe edits mid-selection (the
  *  poller re-evaluates this every 5 s while a run is going); a genuinely
  *  CHANGED server schedule (a save landing, an operator CLI flag, another
  *  tab) releases the pin. null = nothing rendered yet / baseline reset. */
-let scheduleRendered = null;
+const scheduleUI = { rendered: null };
 
 /** Normalizes a raw agent.schedule to the editor's selection shape
  *  ({disabled: bool, days: [chip codes], time: "HH:MM"}) — days intersected
@@ -3439,14 +3668,14 @@ function renderScheduleEditor(status) {
   if (REMOTE_MODE) {
     // Static deploy: the site never POSTs (no auth token) — never shows
     block.hidden = true;
-    scheduleRendered = null;
+    scheduleUI.rendered = null;
     return;
   }
   const server = status?.agent?.configured ? normalizeSchedule(block, status.agent.schedule) : null;
   // Malformed/absent schedule = feature not available server-side → stay hidden
   if (!server) {
     block.hidden = true;
-    scheduleRendered = null;
+    scheduleUI.rendered = null;
     return;
   }
   // A save in flight pins the editor: a status poll tick must not clobber the
@@ -3455,7 +3684,7 @@ function renderScheduleEditor(status) {
   if (save && save.disabled) return;
   // Unsaved-edit pin: identical server values must not wipe in-progress edits;
   // a server-side change releases it (stale-pin guard)
-  const unchanged = schedulesEqual(scheduleRendered, server);
+  const unchanged = schedulesEqual(scheduleUI.rendered, server);
   if (unchanged && !schedulesEqual(scheduleSelection(), server)) return;
   block.hidden = false;
   if (save) save.hidden = false; // revealed with the block (ships hidden)
@@ -3470,7 +3699,7 @@ function renderScheduleEditor(status) {
     disable.checked = server.disabled;
     applyScheduleDisabledState();
   }
-  scheduleRendered = server;
+  scheduleUI.rendered = server;
 }
 
 /** Presentation-only rule of the « Désactiver la planification » checkbox: the
@@ -3502,11 +3731,6 @@ function scheduleSelection() {
   };
 }
 
-function showScheduleMsg(msg) {
-  const el = document.getElementById("schedule-msg");
-  if (el) el.textContent = msg;
-}
-
 /** « Enregistrer »: client-side mirror of the server's 400 rules first (one
  *  day minimum while enabled, always a well-formed HH:MM time — no POST for a
  *  selection the server would refuse), then the full selection through the
@@ -3517,41 +3741,31 @@ function showScheduleMsg(msg) {
 async function saveSchedule() {
   const sel = scheduleSelection();
   if (!sel.disabled && sel.days.length === 0) {
-    showScheduleMsg("Choisissez au moins un jour — ou désactivez la planification.");
+    showMsg("schedule-msg", "Choisissez au moins un jour — ou désactivez la planification.");
     return;
   }
   if (!/^\d{2}:\d{2}$/.test(sel.time)) {
-    showScheduleMsg("Choisissez une heure d'exécution.");
+    showMsg("schedule-msg", "Choisissez une heure d'exécution.");
     return;
   }
   const btn = document.getElementById("schedule-save");
   if (btn) btn.disabled = true;
-  showScheduleMsg("");
-  let saved = false;
-  try {
-    const res = await fetch(apiUrl(SCHEDULE_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disabled: sel.disabled, days: sel.days, time: sel.time }),
-    });
-    if (res.ok) {
-      saved = true;
-      showScheduleMsg("Planification enregistrée.");
-    } else if (res.status === 400) {
-      showScheduleMsg("Planification refusée par le serveur — vérifiez les jours sélectionnés et l'heure.");
-    } else if (res.status === 401) {
-      showScheduleMsg("Accès refusé — l'enregistrement exige le jeton d'authentification du serveur.");
-    } else if (res.status === 503) {
-      showScheduleMsg("Agent indisponible pour le moment.");
-    } else {
-      showScheduleMsg(`Échec de l'enregistrement (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showScheduleMsg("Serveur injoignable — planification non enregistrée.");
+  showMsg("schedule-msg", "");
+  const res = await postJson(SCHEDULE_PATH, { disabled: sel.disabled, days: sel.days, time: sel.time });
+  if (res.ok) {
+    showMsg("schedule-msg", "Planification enregistrée.");
+  } else {
+    showMsg("schedule-msg", describeStatus(res, {
+      network: serverUnreachableMsg("planification non enregistrée"),
+      refused: "Planification refusée par le serveur — vérifiez les jours sélectionnés et l'heure.",
+      auth: "l'enregistrement",
+      unavailable: AGENT_UNAVAILABLE_MSG,
+      fail: (s) => `Échec de l'enregistrement (code HTTP ${s}).`,
+    }));
   }
   // Every path (also after a save): releases the editor's busy pin
   if (btn) btn.disabled = false;
-  if (saved) await loadAgentStatus();
+  if (res.ok) await loadAgentStatus();
 }
 
 /** One-time editor bindings (agent page, same-origin deploys only): chip
@@ -3565,13 +3779,13 @@ function bindScheduleEditor() {
     chip.addEventListener("click", () => {
       const on = chip.getAttribute("aria-pressed") === "true";
       chip.setAttribute("aria-pressed", on ? "false" : "true");
-      showScheduleMsg("");
+      showMsg("schedule-msg", "");
     });
   }
   const disable = document.getElementById("schedule-disable");
   if (disable) disable.addEventListener("change", applyScheduleDisabledState);
   const time = document.getElementById("schedule-time");
-  if (time) time.addEventListener("input", () => showScheduleMsg(""));
+  if (time) time.addEventListener("input", () => showMsg("schedule-msg", ""));
   const save = document.getElementById("schedule-save");
   if (save) save.addEventListener("click", saveSchedule);
 }
@@ -3591,9 +3805,10 @@ function nextGameMatches(ev) {
     && sel.eventDate === ev.date);
 }
 
-/** The entry's first http(s) lien — the tracker's seed sourceUrl (the daily
- *  fetch opens that page; mailto/tel liens can't be fetched). Null when
- *  the entry exposes none. */
+/** The entry's first http(s) lien url — the tracker's seed sourceUrl (the
+ *  daily fetch opens that page; mailto/tel liens can't be fetched) and the
+ *  card's « site ↗ » chip share the same lookup. Null when the entry
+ *  exposes none. */
 function firstHttpLienUrl(entry) {
   for (const lien of entry?.liens || []) {
     const url = lien?.url;
@@ -3663,27 +3878,18 @@ async function initNextGame() {
   if (REMOTE_MODE) return;
   await reloadNextGame();
   renderNextGame();
-  nextgameScheduleSeed = normalizeNextGameSchedule(state.nextGame?.fetch?.schedule);
+  nextgameUI.scheduleSeed = normalizeNextGameSchedule(state.nextGame?.fetch?.schedule);
   renderNextGameInfo(state.nextGame);
   renderNextGameScheduleEditor();
 }
 
-/** Inline status line of the card (source save / clear outcomes). */
-function showNextGameMsg(msg) {
-  const el = document.getElementById("ng-msg");
-  if (el) el.textContent = msg;
-}
-
 /** The « site » chip of the title row: the entry's first http(s) link —
- *  isLinkable + scheme guard, target=_blank (the same hardening the
+ *  safeAnchorHtml hardening, always a new tab (the same treatment the
  *  markdown stack applies). */
 function nextGameSiteChipHtml(entry) {
-  const url = (entry?.liens || []).find((l) => {
-    const u = l?.url;
-    return isLinkable(u) && /^https?:/i.test(u);
-  })?.url;
+  const url = firstHttpLienUrl(entry);
   if (!url) return "";
-  return `<a class="ng-site-chip" href="${escapeHtml(url)}" target="_blank" rel="noopener">site ↗</a>`;
+  return safeAnchorHtml(url, "site ↗", { blank: true, className: "ng-site-chip" }) ?? "";
 }
 
 /** The tracked game's state lines — shared by the card (renderNextGame) and
@@ -3716,22 +3922,42 @@ function trackedStateLinesHtml(ng) {
     const rel = atMs !== null ? ` ${escapeHtml(relativeTimestamp(Date.now() - atMs, -1))}` : "";
     failed = `<p class="ng-warn">Dernière vérification en échec (${escapeHtml(lr.outcome)})${rel}</p>`;
   }
-  // Next fetch line: exactly one of next-instant / disabled / unconfigured
-  let next = "";
-  if (!agentConfigured) {
-    next = `<p class="ng-next">Agent non configuré — aucune vérification automatique.</p>`;
-  } else {
-    const f = ng?.fetch || {};
-    if (f.schedule && f.schedule.disabled === true) {
-      next = `<p class="ng-next">Vérification quotidienne désactivée.</p>`;
-    } else if (f.nextFetchAt) {
-      next = `<p class="ng-next">Prochaine vérification&nbsp;: ${escapeHtml(formatTimestamp(f.nextFetchAt))}</p>`;
-    } else if (f.schedule && typeof f.schedule.time === "string") {
-      next = `<p class="ng-next">Prochaine vérification&nbsp;: chaque jour à ${escapeHtml(f.schedule.time)}</p>`;
-    }
-  }
+  // Next fetch line: unconfigured / disabled / next instant / daily HH:MM —
+  // exactly one renders (pending with no schedule detail renders nothing)
+  const next = nextFetchLineHtml(ng?.fetch || null, statusUI.agentConfigured);
   return cancelled + note + verified + failed + next;
 }
+
+/**
+ * Fingerprint of everything renderNextGame() renders from: the selection
+ * (id + values + denormalized card), the newest snapshot, the fetch
+ * bookkeeping, the entry + selected-event facts, the agent state and the
+ * day bucket (relative labels and the aged-past transition move with the
+ * calendar day, not with the payload). null = the card is in its hidden
+ * state.
+ */
+function nextGameRenderKey(ng) {
+  if (REMOTE_MODE || !ng?.selection) return null;
+  const sel = ng.selection;
+  const entry = (state.data[sel.region] || []).find((e) => e.id === sel.entryId) || null;
+  const event = (entry?.events || []).find((e) => e.date === sel.eventDate) || null;
+  return JSON.stringify({
+    sel: { region: sel.region, entryId: sel.entryId, eventDate: sel.eventDate, sourceUrl: sel.sourceUrl ?? null, nom: sel.nom, commune: sel.commune },
+    snapshot: ng.snapshot ?? null,
+    fetch: ng.fetch ?? null,
+    entry: entry ?? null,
+    event: event ?? null,
+    day: daysFromToday(sel.eventDate),
+    agentConfigured: statusUI.agentConfigured,
+  });
+}
+
+/** The render fingerprint of the LAST renderNextGame() pass — the tracker
+ *  card's unsaved-edit pin (mirrors the schedule editor's): an identical
+ *  tracked payload skips the wholesale rebuild so a status refresh must not
+ *  collapse the open inline source editor (#ng-source-edit). Genuine payload
+ *  changes, boot (null) and user actions all re-render. Lives in
+ *  nextgameUI.renderedKey. */
 
 /** The nextgame card (#next-game, home page) — three render states:
  *  1. hidden (REMOTE_MODE / no payload / no selection): the calendar's
@@ -3746,6 +3972,12 @@ function renderNextGame() {
   if (!section) return; // home page only — idempotent no-op elsewhere
   const ng = state.nextGame;
   const sel = ng?.selection || null;
+  // Unsaved-edit pin: an identical tracked payload skips the rebuild (the
+  // hidden state renders an empty section, so "non-empty DOM + same key"
+  // means the exact card is already on screen)
+  const key = nextGameRenderKey(ng);
+  if (key === nextgameUI.renderedKey && section.innerHTML !== "") return;
+  nextgameUI.renderedKey = key;
   if (REMOTE_MODE || !ng || !sel) {
     section.hidden = true;
     section.innerHTML = "";
@@ -3796,7 +4028,7 @@ function renderNextGame() {
   // Players line: the snapshot's typed numbers with their gauge, or the
   // n.c. convention + the status note while the first fetch hasn't landed
   const snap = ng.snapshot || null;
-  const playersValue = playersHtml(snap, { agentConfigured, nextFetch: ng.fetch || null });
+  const playersValue = playersHtml(snap, { nextFetch: ng.fetch || null });
 
   // Source link (https only client-side — the backend validates the rest)
   const sourceUrlRaw = snap?.sourceUrl || sel.sourceUrl || null;
@@ -3856,7 +4088,7 @@ function toggleNextGameSourceEditor() {
       }
       input.focus();
     }
-    showNextGameMsg("");
+    showMsg("ng-msg", "");
   }
 }
 
@@ -3873,52 +4105,44 @@ async function saveNextGameSource() {
   if (!sel || !input || !btn) return;
   const raw = input.value.trim();
   if (raw !== "" && !isHttpSourceUrl(raw)) {
-    showNextGameMsg("La source doit être une URL commençant par https:// (ou http://).");
+    showMsg("ng-msg", "La source doit être une URL commençant par https:// (ou http://).");
     return;
   }
   btn.disabled = true;
-  showNextGameMsg("");
-  let selection = null;
-  try {
-    const res = await fetch(apiUrl(NEXTGAME_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        region: sel.region,
-        entryId: sel.entryId,
-        eventDate: sel.eventDate,
-        sourceUrl: raw === "" ? null : raw,
-      }),
-    });
-    if (res.ok) {
-      const body = await res.json().catch(() => null);
-      selection = body?.selection || null;
-    } else if (res.status === 401) {
-      showNextGameMsg("Accès refusé — l'enregistrement exige le jeton d'authentification du serveur.");
-    } else {
-      const err = await res.json().catch(() => null);
-      showNextGameMsg(err?.error ? err.error : `Échec de l'enregistrement (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showNextGameMsg("Serveur injoignable — source non enregistrée.");
-  }
+  showMsg("ng-msg", "");
+  const res = await postJson(NEXTGAME_PATH, {
+    region: sel.region,
+    entryId: sel.entryId,
+    eventDate: sel.eventDate,
+    sourceUrl: raw === "" ? null : raw,
+  });
   btn.disabled = false;
-  if (selection) {
-    // The response carries the canonical selection (a same-game re-select
-    // refreshes the denormalized card and the URL — including the clear
-    // the null just sent; snapshots are untouched server-side)
-    mergeSelectionIntoCache(selection);
-    renderNextGame();
-    // The re-render collapsed the editor AND reset the input node: reopen
-    // it with the saved value so the success line shows next to it
-    const zone = document.getElementById("ng-source-edit");
-    if (zone) {
-      zone.hidden = false;
-      const input = document.getElementById("ng-source-input");
-      if (input) input.value = selection.sourceUrl || "";
-    }
-    showNextGameMsg("Source enregistrée.");
+  if (!res.ok) {
+    // Every other status reads the server's error as-is, generic line otherwise
+    showMsg("ng-msg", describeStatus(res, {
+      network: serverUnreachableMsg("source non enregistrée"),
+      auth: "l'enregistrement",
+      passthrough: { statuses: "any", fallback: (s) => `Échec de l'enregistrement (code HTTP ${s}).` },
+      fail: (s) => `Échec de l'enregistrement (code HTTP ${s}).`,
+    }));
+    return;
   }
+  const selection = res.body?.selection || null;
+  if (!selection) return;
+  // The response carries the canonical selection (a same-game re-select
+  // refreshes the denormalized card and the URL — including the clear
+  // the null just sent; snapshots are untouched server-side)
+  mergeSelectionIntoCache(selection);
+  renderNextGame();
+  // The re-render collapsed the editor AND reset the input node: reopen
+  // it with the saved value so the success line shows next to it
+  const zone = document.getElementById("ng-source-edit");
+  if (zone) {
+    zone.hidden = false;
+    const inputEl = document.getElementById("ng-source-input");
+    if (inputEl) inputEl.value = selection.sourceUrl || "";
+  }
+  showMsg("ng-msg", "Source enregistrée.");
 }
 
 /** « Retirer la sélection »: confirm → POST /api/nextgame/clear (wipes the
@@ -3929,20 +4153,15 @@ async function clearNextGameSelection() {
   if (!window.confirm("Retirer la sélection « ma prochaine partie » ? Les instantanés de vérification enregistrés seront effacés.")) return;
   const btn = document.getElementById("ng-clear-btn");
   if (btn) btn.disabled = true;
-  showNextGameMsg("");
-  let cleared = false;
-  try {
-    const res = await fetch(apiUrl(NEXTGAME_CLEAR_PATH), { method: "POST" });
-    cleared = res.ok;
-    if (!cleared) {
-      if (res.status === 401) {
-        showNextGameMsg("Accès refusé — le retrait exige le jeton d'authentification du serveur.");
-      } else {
-        showNextGameMsg(`Le retrait a échoué (code HTTP ${res.status}).`);
-      }
-    }
-  } catch {
-    showNextGameMsg("Serveur injoignable — sélection non retirée.");
+  showMsg("ng-msg", "");
+  const res = await postJson(NEXTGAME_CLEAR_PATH);
+  const cleared = res.ok;
+  if (!cleared) {
+    showMsg("ng-msg", describeStatus(res, {
+      network: serverUnreachableMsg("sélection non retirée"),
+      auth: "le retrait",
+      fail: (s) => `Le retrait a échoué (code HTTP ${s}).`,
+    }));
   }
   if (!cleared) {
     if (btn && btn.isConnected) btn.disabled = false;
@@ -3957,8 +4176,8 @@ async function clearNextGameSelection() {
 
 /** Transient French status line inside a picked calendar card (selection
  *  errors). One message at a time; the line clears itself after 6 s (a
- *  re-render of the card destroys it anyway). */
-let ngPickMsgTimer = null;
+ *  re-render of the card destroys it anyway). The timer lives in
+ *  nextgameUI.pickMsgTimer. */
 function showPickMsg(cardEl, msg) {
   if (!cardEl) return;
   const btn = cardEl.querySelector(".ng-pick-btn");
@@ -3970,8 +4189,8 @@ function showPickMsg(cardEl, msg) {
     else cardEl.appendChild(line);
   }
   line.textContent = msg;
-  clearTimeout(ngPickMsgTimer);
-  ngPickMsgTimer = setTimeout(() => { line.textContent = ""; }, 6000);
+  clearTimeout(nextgameUI.pickMsgTimer);
+  nextgameUI.pickMsgTimer = setTimeout(() => { line.textContent = ""; }, 6000);
 }
 
 /** « Je jouerai ici » pick handler: POST /api/nextgame with the card's
@@ -3986,27 +4205,15 @@ async function selectNextGame(region, entry, eventDate, cardEl, btn) {
   const payload = { region, entryId: entry.id, eventDate };
   const sourceUrl = firstHttpLienUrl(entry);
   if (sourceUrl) payload.sourceUrl = sourceUrl;
-  let body = null;
-  let picked = false;
-  try {
-    const res = await fetch(apiUrl(NEXTGAME_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      picked = true;
-      body = await res.json().catch(() => null);
-    } else if (res.status === 401) {
-      showPickMsg(cardEl, "Accès refusé — la sélection exige le jeton d'authentification du serveur.");
-    } else if (res.status === 400 || res.status === 404) {
-      const err = await res.json().catch(() => null);
-      showPickMsg(cardEl, err?.error ? err.error : `La sélection a été refusée par le serveur (code HTTP ${res.status}).`);
-    } else {
-      showPickMsg(cardEl, `La sélection a échoué (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showPickMsg(cardEl, "Serveur injoignable — sélection non enregistrée.");
+  const res = await postJson(NEXTGAME_PATH, payload);
+  const picked = res.ok;
+  if (!picked) {
+    showPickMsg(cardEl, describeStatus(res, {
+      network: serverUnreachableMsg("sélection non enregistrée"),
+      auth: "la sélection",
+      passthrough: { statuses: [400, 404], fallback: (s) => `La sélection a été refusée par le serveur (code HTTP ${s}).` },
+      fail: (s) => `La sélection a échoué (code HTTP ${s}).`,
+    }));
   }
   // The card node may have been replaced meanwhile (a filter change re-renders
   // the whole timeline): re-enable only a still-connected button
@@ -4015,14 +4222,14 @@ async function selectNextGame(region, entry, eventDate, cardEl, btn) {
   // Authoritative re-sync (fetch bookkeeping incl. the snapshot reset the
   // server performed when the game changed); fall back to the POST's
   // selection when the re-GET fails
-  if (!(await reloadNextGame()) && body?.selection) mergeSelectionIntoCache(body.selection);
+  if (!(await reloadNextGame()) && res.body?.selection) mergeSelectionIntoCache(res.body.selection);
   renderHero();   // the picked card re-renders: chip + « Sélectionnée »
   renderNextGame();
   // Detail dialog open on THIS game: refresh its body in place (« Ma prochaine
   // partie » chip, « Sélectionnée » disabled CTA, the players block now backed
   // by the fetch bookkeeping). The failure paths above never touch the dialog
   // — an injected pick-error message survives until the operator closes it.
-  const ev = currentGameEvent;
+  const ev = nextgameUI.currentGameEvent;
   if (document.getElementById("info-dialog")?.open && ev
     && ev.region === region && ev.entry?.id === entry.id && ev.date === eventDate) {
     openGameModal(ev); // showModal is a no-op while open: the body re-renders in place
@@ -4041,8 +4248,7 @@ async function selectNextGame(region, entry, eventDate, cardEl, btn) {
 /** The event the game-detail dialog currently shows ({...event, region,
  *  entry}), or null once the dialog closed — lets selectNextGame refresh
  *  the open dialog after a successful pick without re-rendering a panel
- *  that is no longer on screen. */
-let currentGameEvent = null;
+ *  that is no longer on screen. Lives in nextgameUI.currentGameEvent. */
 
 /** Dialog title: the association's name + the compact French date
  *  (« sam. 24 oct. », "2026"-style year appended when ≠ current year) — the
@@ -4060,9 +4266,8 @@ function gameDialogLiensHtml(entry) {
   const liens = entry?.liens || [];
   if (liens.length === 0) return "";
   const bits = liens.map((l) =>
-    isLinkable(l?.url)
-      ? `<a href="${escapeHtml(l.url)}"${/^https?:/i.test(l.url) ? ` target="_blank" rel="noopener"` : ""}>${escapeHtml(l.texte)}</a>`
-      : `<span class="nc lien-null" title="aucun canal public">${escapeHtml(l?.texte)}</span>`
+    safeAnchorHtml(l?.url, l?.texte)
+      ?? `<span class="nc lien-null" title="aucun canal public">${escapeHtml(l?.texte)}</span>`
   );
   return `<p class="ng-liens">Liens&nbsp;: ${bits.join(" · ")}</p>`;
 }
@@ -4076,7 +4281,7 @@ function gameDialogPlayersHtml(picked) {
     return `<p class="ng-players ng-muted">Joueurs&nbsp;: <span class="nc">n.c.</span> <span class="ng-players-note">Suivi quotidien de la partie sélectionnée uniquement.</span></p>`;
   }
   const ng = state.nextGame;
-  const playersValue = playersHtml(ng?.snapshot || null, { agentConfigured, nextFetch: ng?.fetch || null });
+  const playersValue = playersHtml(ng?.snapshot || null, { nextFetch: ng?.fetch || null });
   return `<p class="ng-players">Joueurs&nbsp;: ${playersValue}</p>`;
 }
 
@@ -4150,7 +4355,7 @@ function bindGameDialogBody(ev) {
  *  re-render the open body in place — showModal is a no-op while the dialog
  *  is already open, and openInfoModal cancels any pending animated exit. */
 function openGameModal(ev) {
-  currentGameEvent = ev;
+  nextgameUI.currentGameEvent = ev;
   openInfoModal(gameDialogTitle(ev), gameDialogBodyHtml(ev));
   bindGameDialogBody(ev);
   void populateWeatherChips();
@@ -4165,15 +4370,19 @@ function openGameModal(ev) {
  * same-origin + configured agent (the POST answers 503 otherwise) + a
  * well-formed seed; same-origin-only like every UI POST (REMOTE_MODE hides). */
 
-/** The last server-side nextgame schedule rendered into the editor — the
- *  unsaved-edit baseline (see renderNextGameScheduleEditor). */
-let nextgameScheduleRendered = null;
-/** The current seed from GET /api/nextgame (normalized {disabled, time} or
- *  null when the payload is unrenderable — the editor stays hidden). */
-let nextgameScheduleSeed = null;
-/** The last lastRun seen on a GET (kept across saves: the schedule POST
- *  response never carries it — the info line merges over it). */
-let nextgameInfoLastRun = null;
+/** Nextgame tracker UI state: the schedule editor's unsaved-edit baseline
+ *  (scheduleRendered) and seed (scheduleSeed), the fetch bookkeeping's
+ *  lastRun kept across saves (infoLastRun), the picked card's message timer,
+ *  the game the detail dialog shows and the tracker card's render fingerprint
+ *  (renderedKey — the unsaved-edit pin of the card, see renderNextGame). */
+const nextgameUI = {
+  scheduleRendered: null,
+  scheduleSeed: null,
+  infoLastRun: null,
+  pickMsgTimer: null,
+  currentGameEvent: null,
+  renderedKey: null,
+};
 
 /** Normalizes the raw fetch.schedule to the editor shape {disabled, time}
  *  — or null when the payload is not renderable: the block then stays
@@ -4208,7 +4417,7 @@ function nextgameScheduleSelection() {
 function renderNextGameScheduleEditor() {
   const block = document.getElementById("nextgame-schedule-block");
   if (!block) return;
-  if (REMOTE_MODE || !agentConfigured || !nextgameScheduleSeed) {
+  if (REMOTE_MODE || !statusUI.agentConfigured || !nextgameUI.scheduleSeed) {
     block.hidden = true;
     return;
   }
@@ -4216,15 +4425,15 @@ function renderNextGameScheduleEditor() {
   const save = document.getElementById("nextgame-schedule-save");
   if (save) save.hidden = false; // revealed with the block (ships hidden)
   const sel = nextgameScheduleSelection();
-  const pristine = !nextgameScheduleRendered
-    || nextgameSameSchedule(sel, nextgameScheduleRendered)
-    || nextgameSameSchedule(sel, nextgameScheduleSeed);
+  const pristine = !nextgameUI.scheduleRendered
+    || nextgameSameSchedule(sel, nextgameUI.scheduleRendered)
+    || nextgameSameSchedule(sel, nextgameUI.scheduleSeed);
   if (pristine) {
     const time = document.getElementById("nextgame-schedule-time");
-    if (time) time.value = nextgameScheduleSeed.time;
+    if (time) time.value = nextgameUI.scheduleSeed.time;
     const disable = document.getElementById("nextgame-schedule-disable");
-    if (disable) disable.checked = nextgameScheduleSeed.disabled;
-    nextgameScheduleRendered = { disabled: nextgameScheduleSeed.disabled, time: nextgameScheduleSeed.time };
+    if (disable) disable.checked = nextgameUI.scheduleSeed.disabled;
+    nextgameUI.scheduleRendered = { disabled: nextgameUI.scheduleSeed.disabled, time: nextgameUI.scheduleSeed.time };
   }
 }
 
@@ -4238,20 +4447,21 @@ function renderNextGameInfo(payload) {
   if (!el) return;
   const f = payload?.fetch || null;
   if (f && Object.prototype.hasOwnProperty.call(f, "lastRun")) {
-    nextgameInfoLastRun = f.lastRun || null;
+    nextgameUI.infoLastRun = f.lastRun || null;
   }
   const schedule = f?.schedule || null;
   const parts = [];
+  const st = nextFetchState(f);
   if (schedule) {
-    if (schedule.disabled === true) {
+    if (st.kind === "disabled") {
       parts.push("Vérification quotidienne désactivée.");
-    } else if (f.nextFetchAt) {
-      parts.push(`Prochaine vérification : ${formatTimestamp(f.nextFetchAt)}`);
-    } else if (typeof schedule.time === "string") {
-      parts.push(`Prochaine vérification : chaque jour à ${schedule.time}`);
+    } else if (st.kind === "at") {
+      parts.push(`Prochaine vérification : ${st.value}`);
+    } else if (st.kind === "daily") {
+      parts.push(`Prochaine vérification : chaque jour à ${st.value}`);
     }
   }
-  const lastRun = f?.lastRun || nextgameInfoLastRun;
+  const lastRun = f?.lastRun || nextgameUI.infoLastRun;
   if (lastRun && typeof lastRun.outcome === "string") {
     const atMs = typeof lastRun.at === "string" ? timestampMs(lastRun.at) : null;
     const rel = atMs !== null ? ` ${relativeTimestamp(Date.now() - atMs, -1)}` : "";
@@ -4268,11 +4478,6 @@ function renderNextGameInfo(payload) {
   el.textContent = parts.join(" · ");
 }
 
-function showNextGameScheduleMsg(msg) {
-  const el = document.getElementById("nextgame-schedule-msg");
-  if (el) el.textContent = msg;
-}
-
 /** « Enregistrer » of the nextgame editor: both keys, full-replace intent;
  *  a well-formed HH:MM is required client-side (an unparseable time would
  *  be a 400). Success re-renders from the response (instant nextFetchAt
@@ -4281,44 +4486,34 @@ function showNextGameScheduleMsg(msg) {
 async function saveNextGameSchedule() {
   const sel = nextgameScheduleSelection();
   if (!/^\d{2}:\d{2}$/.test(sel.time)) {
-    showNextGameScheduleMsg("Choisissez une heure de vérification.");
+    showMsg("nextgame-schedule-msg", "Choisissez une heure de vérification.");
     return;
   }
   const btn = document.getElementById("nextgame-schedule-save");
   if (btn) btn.disabled = true;
-  showNextGameScheduleMsg("");
-  let saved = false;
-  try {
-    const res = await fetch(apiUrl(NEXTGAME_SCHEDULE_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disabled: sel.disabled, time: sel.time }),
-    });
-    if (res.ok) {
-      saved = true;
-      showNextGameScheduleMsg("Vérification quotidienne enregistrée.");
-      const body = await res.json().catch(() => null);
-      if (body && body.schedule) {
-        nextgameScheduleSeed = normalizeNextGameSchedule(body.schedule) || nextgameScheduleSeed;
-        renderNextGameInfo({
-          fetch: { schedule: body.schedule, nextFetchAt: body.nextFetchAt ?? null, lastRun: nextgameInfoLastRun },
-        });
-      }
-    } else if (res.status === 400) {
-      showNextGameScheduleMsg("Vérification refusée par le serveur — vérifiez l'heure choisie.");
-    } else if (res.status === 401) {
-      showNextGameScheduleMsg("Accès refusé — l'enregistrement exige le jeton d'authentification du serveur.");
-    } else if (res.status === 503) {
-      showNextGameScheduleMsg("Agent indisponible pour le moment.");
-    } else {
-      showNextGameScheduleMsg(`Échec de l'enregistrement (code HTTP ${res.status}).`);
+  showMsg("nextgame-schedule-msg", "");
+  const res = await postJson(NEXTGAME_SCHEDULE_PATH, { disabled: sel.disabled, time: sel.time });
+  if (res.ok) {
+    showMsg("nextgame-schedule-msg", "Vérification quotidienne enregistrée.");
+    const body = res.body;
+    if (body && body.schedule) {
+      nextgameUI.scheduleSeed = normalizeNextGameSchedule(body.schedule) || nextgameUI.scheduleSeed;
+      renderNextGameInfo({
+        fetch: { schedule: body.schedule, nextFetchAt: body.nextFetchAt ?? null, lastRun: nextgameUI.infoLastRun },
+      });
     }
-  } catch {
-    showNextGameScheduleMsg("Serveur injoignable — vérification non enregistrée.");
+  } else {
+    showMsg("nextgame-schedule-msg", describeStatus(res, {
+      network: serverUnreachableMsg("vérification non enregistrée"),
+      refused: "Vérification refusée par le serveur — vérifiez l'heure choisie.",
+      auth: "l'enregistrement",
+      unavailable: AGENT_UNAVAILABLE_MSG,
+      fail: (s) => `Échec de l'enregistrement (code HTTP ${s}).`,
+    }));
   }
   // Every path (also after a save): releases the editor's busy pin
   if (btn) btn.disabled = false;
-  if (saved) renderNextGameScheduleEditor(); // the baseline re-syncs (values already match)
+  if (res.ok) renderNextGameScheduleEditor(); // the baseline re-syncs (values already match)
 }
 
 /** One-time editor bindings (agent page, same-origin deploys only): any
@@ -4328,20 +4523,14 @@ function bindNextGameScheduleEditor() {
   const block = document.getElementById("nextgame-schedule-block");
   if (!block) return;
   const time = document.getElementById("nextgame-schedule-time");
-  if (time) time.addEventListener("input", () => showNextGameScheduleMsg(""));
+  if (time) time.addEventListener("input", () => showMsg("nextgame-schedule-msg", ""));
   const disable = document.getElementById("nextgame-schedule-disable");
-  if (disable) disable.addEventListener("change", () => showNextGameScheduleMsg(""));
+  if (disable) disable.addEventListener("change", () => showMsg("nextgame-schedule-msg", ""));
   const save = document.getElementById("nextgame-schedule-save");
   if (save) save.addEventListener("click", saveNextGameSchedule);
 }
 
 /* ------------------------------ Connexions (agent credentials, agent page) ------------------------------ */
-
-/** Inline message of the connexions editor (same conventions as showScheduleMsg). */
-function showCredentialsMsg(msg) {
-  const el = document.getElementById("credentials-msg");
-  if (el) el.textContent = msg;
-}
 
 /** One French badge per SET field of a credentials row — names + field
  *  presence only, the credentials endpoint never carries values. */
@@ -4411,14 +4600,14 @@ async function saveCredential() {
   const totpInput = document.getElementById("cred-totp-secret");
   const name = (nameInput?.value ?? "").trim();
   if (!name) {
-    showCredentialsMsg("Donnez un nom à la connexion (par exemple facebook-main).");
+    showMsg("credentials-msg", "Donnez un nom à la connexion (par exemple facebook-main).");
     return;
   }
   const login = (loginInput?.value ?? "").trim();
   const password = passwordInput?.value ?? "";
   const totpSecret = (totpInput?.value ?? "").trim();
   if (login === "" && password === "" && totpSecret === "") {
-    showCredentialsMsg("Rien à enregistrer — remplissez au moins un champ (login, mot de passe ou secret TOTP).");
+    showMsg("credentials-msg", "Rien à enregistrer — remplissez au moins un champ (login, mot de passe ou secret TOTP).");
     return;
   }
   // Blank = keep the stored value: build the body from the fields actually typed
@@ -4428,43 +4617,27 @@ async function saveCredential() {
   if (totpSecret !== "") payload.totpSecret = totpSecret;
   const btn = document.getElementById("credentials-save");
   if (btn) btn.disabled = true;
-  showCredentialsMsg("");
-  let saved = false;
-  try {
-    const res = await fetch(apiUrl(CREDENTIALS_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      saved = true;
-      showCredentialsMsg(`Connexion « ${name} » enregistrée.`);
-      // The typed values never stay in the form; the name does (a follow-up
-      // edit of the same connexion starts from its name)
-      for (const input of [loginInput, passwordInput, totpInput]) {
-        if (input) input.value = "";
-      }
-    } else if (res.status === 400) {
-      // The server's validation error is operator-facing: surface it as-is
-      let msg = "Connexion refusée par le serveur — vérifiez les valeurs saisies.";
-      try {
-        const body = await res.json();
-        if (body && typeof body.error === "string" && body.error !== "") msg = body.error;
-      } catch {
-        /* malformed error body: keep the generic message */
-      }
-      showCredentialsMsg(msg);
-    } else if (res.status === 401) {
-      showCredentialsMsg("Accès refusé — l'enregistrement exige le jeton d'authentification du serveur.");
-    } else {
-      showCredentialsMsg(`Échec de l'enregistrement (code HTTP ${res.status}).`);
+  showMsg("credentials-msg", "");
+  const res = await postJson(CREDENTIALS_PATH, payload);
+  if (res.ok) {
+    showMsg("credentials-msg", `Connexion « ${name} » enregistrée.`);
+    // The typed values never stay in the form; the name does (a follow-up
+    // edit of the same connexion starts from its name)
+    for (const input of [loginInput, passwordInput, totpInput]) {
+      if (input) input.value = "";
     }
-  } catch {
-    showCredentialsMsg("Serveur injoignable — connexion non enregistrée.");
+  } else {
+    // The server's validation error is operator-facing: surface it as-is
+    showMsg("credentials-msg", describeStatus(res, {
+      network: serverUnreachableMsg("connexion non enregistrée"),
+      passthrough: { fallback: "Connexion refusée par le serveur — vérifiez les valeurs saisies." },
+      auth: "l'enregistrement",
+      fail: (s) => `Échec de l'enregistrement (code HTTP ${s}).`,
+    }));
   }
   // Every path (also after a save): releases the button's busy state
   if (btn) btn.disabled = false;
-  if (saved) {
+  if (res.ok) {
     await loadCredentials();
     await loadAgentStatus(); // refresh the status fetch (agent.credentialsFound)
   }
@@ -4476,24 +4649,18 @@ async function deleteCredential(name) {
   if (!window.confirm(`Retirer la connexion « ${name} » ? Les valeurs seront supprimées du serveur.`)) {
     return;
   }
-  showCredentialsMsg("");
-  try {
-    const res = await fetch(apiUrl(CREDENTIALS_DELETE_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
-    if (res.ok) {
-      showCredentialsMsg(`Connexion « ${name} » retirée.`);
-      await loadCredentials();
-      await loadAgentStatus();
-    } else if (res.status === 401) {
-      showCredentialsMsg("Accès refusé — le retrait exige le jeton d'authentification du serveur.");
-    } else {
-      showCredentialsMsg(`Échec du retrait (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showCredentialsMsg("Serveur injoignable — connexion non retirée.");
+  showMsg("credentials-msg", "");
+  const res = await postJson(CREDENTIALS_DELETE_PATH, { name });
+  if (res.ok) {
+    showMsg("credentials-msg", `Connexion « ${name} » retirée.`);
+    await loadCredentials();
+    await loadAgentStatus();
+  } else {
+    showMsg("credentials-msg", describeStatus(res, {
+      network: serverUnreachableMsg("connexion non retirée"),
+      auth: "le retrait",
+      fail: (s) => `Échec du retrait (code HTTP ${s}).`,
+    }));
   }
 }
 
@@ -4502,23 +4669,23 @@ async function deleteCredential(name) {
 function bindCredentialsEditor() {
   const block = document.getElementById("credentials-block");
   if (!block) return;
-  for (const id of ["cred-name", "cred-login", "cred-password", "cred-totp-secret"]) {
-    const input = document.getElementById(id);
-    if (input) input.addEventListener("input", () => showCredentialsMsg(""));
-  }
   const save = document.getElementById("credentials-save");
   if (save) save.addEventListener("click", saveCredential);
+  for (const id of ["cred-name", "cred-login", "cred-password", "cred-totp-secret"]) {
+    const input = document.getElementById(id);
+    if (input) input.addEventListener("input", () => showMsg("credentials-msg", ""));
+  }
 }
 
 /** Reveals the connexions editor and loads the stored list once. Visibility
  *  mirrors the schedule editor's own rule (same-origin agent page only — on a
  *  static deploy the POSTs are unusable, so the block never shows) WITHOUT the
  *  agent-configured gate: the credentials GET answers regardless, which is why
- *  #historique must stay hostable for it (credentialsShown). */
+ *  #historique must stay hostable for it (statusUI.credentialsShown). */
 async function initCredentials() {
   const block = document.getElementById("credentials-block");
   if (!block) return;
-  credentialsShown = true;
+  statusUI.credentialsShown = true;
   block.hidden = false;
   const save = document.getElementById("credentials-save");
   if (save) save.hidden = false; // revealed with the block (ships hidden)
@@ -4526,12 +4693,6 @@ async function initCredentials() {
 }
 
 /* ------------------------------ Mémoire de l'agent (notes, agent page) ------------------------------ */
-
-/** Inline message of the notes block (same conventions as showCredentialsMsg). */
-function showNotesMsg(msg) {
-  const el = document.getElementById("notes-msg");
-  if (el) el.textContent = msg;
-}
 
 /** French badge label of one scope tag (data values are escaped like every
  *  interpolation; an unknown tag is displayed raw). */
@@ -4602,43 +4763,29 @@ async function loadNotes() {
  *  rebuild suffices). The action names come from the server (created /
  *  updated / unchanged — unchanged was already stored, nothing changed). */
 async function saveNote(payload, cleanup) {
-  showNotesMsg("");
-  try {
-    const res = await fetch(apiUrl(NOTES_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      const body = await res.json().catch(() => null);
-      const action = body && typeof body.action === "string" ? body.action : "";
-      const id = body && typeof body.id === "string" ? body.id : "";
-      if (action === "created") {
-        showNotesMsg(`Note « ${id} » créée.`);
-      } else if (action === "updated") {
-        showNotesMsg(`Note « ${id} » mise à jour — la version précédente est conservée dans l'historique de la note.`);
-      } else {
-        showNotesMsg(`Note « ${id} » inchangée — elle avait déjà ce texte.`);
-      }
-      if (cleanup) await cleanup();
-      await loadNotes();
-    } else if (res.status === 400) {
-      // The server's validation error is operator-facing: surface it as-is
-      let msg = "Note refusée par le serveur — vérifiez les valeurs saisies.";
-      try {
-        const body = await res.json();
-        if (body && typeof body.error === "string" && body.error !== "") msg = body.error;
-      } catch {
-        /* malformed error body: keep the generic message */
-      }
-      showNotesMsg(msg);
-    } else if (res.status === 401) {
-      showNotesMsg("Accès refusé — l'enregistrement exige le jeton d'authentification du serveur.");
+  showMsg("notes-msg", "");
+  const res = await postJson(NOTES_PATH, payload);
+  if (res.ok) {
+    const body = res.body;
+    const action = body && typeof body.action === "string" ? body.action : "";
+    const id = body && typeof body.id === "string" ? body.id : "";
+    if (action === "created") {
+      showMsg("notes-msg", `Note « ${id} » créée.`);
+    } else if (action === "updated") {
+      showMsg("notes-msg", `Note « ${id} » mise à jour — la version précédente est conservée dans l'historique de la note.`);
     } else {
-      showNotesMsg(`Échec de l'enregistrement (code HTTP ${res.status}).`);
+      showMsg("notes-msg", `Note « ${id} » inchangée — elle avait déjà ce texte.`);
     }
-  } catch {
-    showNotesMsg("Serveur injoignable — note non enregistrée.");
+    if (cleanup) await cleanup();
+    await loadNotes();
+  } else {
+    // The server's validation error is operator-facing: surface it as-is
+    showMsg("notes-msg", describeStatus(res, {
+      network: serverUnreachableMsg("note non enregistrée"),
+      passthrough: { fallback: "Note refusée par le serveur — vérifiez les valeurs saisies." },
+      auth: "l'enregistrement",
+      fail: (s) => `Échec de l'enregistrement (code HTTP ${s}).`,
+    }));
   }
 }
 
@@ -4654,13 +4801,13 @@ async function saveNoteFromForm() {
   const key = (keyInput?.value ?? "").trim();
   const text = textEl?.value ?? "";
   if (text.trim() === "") {
-    showNotesMsg("Écrivez le texte de la note.");
+    showMsg("notes-msg", "Écrivez le texte de la note.");
     return;
   }
   const payload = { scope };
   if (scope === "field" || scope === "entry") {
     if (key === "") {
-      showNotesMsg("Une note de portée champ ou fiche doit porter une clé (nom du champ ou id de la fiche).");
+      showMsg("notes-msg", "Une note de portée champ ou fiche doit porter une clé (nom du champ ou id de la fiche).");
       return;
     }
     payload.key = key;
@@ -4685,7 +4832,7 @@ async function saveNoteFromForm() {
 function startNoteEdit(row, note) {
   const textEl = row.querySelector(".note-text");
   if (!textEl || row.querySelector(".note-edit-zone")) return; // edit already open
-  showNotesMsg("");
+  showMsg("notes-msg", "");
   const editor = document.createElement("div");
   editor.className = "note-edit-zone";
   editor.innerHTML =
@@ -4726,23 +4873,17 @@ async function deleteNote(id) {
   if (!window.confirm(`Oublier la note « ${id} » ? Elle disparaît de la mémoire de l'agent mais reste archivée dans le fichier de l'agent.`)) {
     return;
   }
-  showNotesMsg("");
-  try {
-    const res = await fetch(apiUrl(NOTES_DELETE_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (res.ok) {
-      showNotesMsg(`Note « ${id} » oubliée — elle reste archivée dans le fichier de l'agent.`);
-      await loadNotes();
-    } else if (res.status === 401) {
-      showNotesMsg("Accès refusé — l'oubli exige le jeton d'authentification du serveur.");
-    } else {
-      showNotesMsg(`Échec de l'oubli (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showNotesMsg("Serveur injoignable — note non oubliée.");
+  showMsg("notes-msg", "");
+  const res = await postJson(NOTES_DELETE_PATH, { id });
+  if (res.ok) {
+    showMsg("notes-msg", `Note « ${id} » oubliée — elle reste archivée dans le fichier de l'agent.`);
+    await loadNotes();
+  } else {
+    showMsg("notes-msg", describeStatus(res, {
+      network: serverUnreachableMsg("note non oubliée"),
+      auth: "l'oubli",
+      fail: (s) => `Échec de l'oubli (code HTTP ${s}).`,
+    }));
   }
 }
 
@@ -4764,7 +4905,7 @@ function bindNotesEditor() {
   }
   for (const id of ["note-key", "note-text"]) {
     const input = document.getElementById(id);
-    if (input) input.addEventListener("input", () => showNotesMsg(""));
+    if (input) input.addEventListener("input", () => showMsg("notes-msg", ""));
   }
   const save = document.getElementById("notes-save");
   if (save) save.addEventListener("click", saveNoteFromForm);
@@ -4774,11 +4915,11 @@ function bindNotesEditor() {
  *  mirrors the connexions editor's own rule (same-origin agent page only —
  *  on a static deploy the POSTs are unusable, so the block never shows)
  *  WITHOUT the agent-configured gate: the notes GET answers regardless,
- *  which is why #historique must stay hostable for it (notesShown). */
+ *  which is why #historique must stay hostable for it (statusUI.notesShown). */
 async function initNotes() {
   const block = document.getElementById("notes-block");
   if (!block) return;
-  notesShown = true;
+  statusUI.notesShown = true;
   block.hidden = false;
   const save = document.getElementById("notes-save");
   if (save) save.hidden = false; // revealed with the block (ships hidden)
@@ -4786,12 +4927,6 @@ async function initNotes() {
 }
 
 /* ------------------------------ Navigateur de l'agent (browser profile reset, agent page) ------------------------------ */
-
-/** Inline message of the browser reset block (same conventions as showCredentialsMsg). */
-function showBrowserClearMsg(msg) {
-  const el = document.getElementById("browser-clear-status");
-  if (el) el.textContent = msg;
-}
 
 /** Renders the browser reset block from a /api/status payload — same call
  *  sites and REMOTE_MODE rule as renderScheduleEditor. Visible same-origin
@@ -4833,44 +4968,34 @@ function renderBrowserClearBlock(status) {
  *  errors: the server's error text when readable. The button stays
  *  disabled while the request is in flight. */
 async function clearBrowserProfile() {
-  const profile = lastAgentStatus?.agent?.browserProfile;
+  const profile = statusUI.lastAgentStatus?.agent?.browserProfile;
   if (!profile) return; // transient mode: the disabled button guards this too
   if (!window.confirm("Réinitialise le navigateur de l'agent : ferme le navigateur et efface son profil — toutes les sessions enregistrées (connexions aux sites) sont déconnectées. Les identifiants stockés (connexions & TOTP) sont conservés.")) {
     return;
   }
   const btn = document.getElementById("browser-clear-btn");
   if (btn) btn.disabled = true;
-  showBrowserClearMsg("");
-  try {
-    const res = await fetch(apiUrl(BROWSER_CLEAR_PATH), { method: "POST" });
-    if (res.ok) {
-      const body = await res.json().catch(() => null);
-      if (body && body.cleared === true) {
-        // The profile is recreated on the agent's next browser use
-        showBrowserClearMsg("Profil réinitialisé ; les sites se reconnecteront à la prochaine navigation.");
-      } else {
-        showBrowserClearMsg("Profil transitoire — rien à réinitialiser.");
-      }
-    } else if (res.status === 409) {
-      showBrowserClearMsg("Une mise à jour est en cours — réessaie après la fin de l'exécution.");
-    } else if (res.status === 401) {
-      showBrowserClearMsg("Accès refusé — la réinitialisation exige le jeton d'authentification du serveur.");
+  showMsg("browser-clear-status", "");
+  const res = await postJson(BROWSER_CLEAR_PATH);
+  if (res.ok) {
+    if (res.body && res.body.cleared === true) {
+      // The profile is recreated on the agent's next browser use
+      showMsg("browser-clear-status", "Profil réinitialisé ; les sites se reconnecteront à la prochaine navigation.");
     } else {
-      // Other errors (400/500): surface the server error text when readable
-      let msg = `Échec de la réinitialisation (code HTTP ${res.status}).`;
-      try {
-        const body = await res.json();
-        if (body && typeof body.error === "string" && body.error !== "") msg = body.error;
-      } catch {
-        /* malformed error body: keep the generic message */
-      }
-      showBrowserClearMsg(msg);
+      showMsg("browser-clear-status", "Profil transitoire — rien à réinitialiser.");
     }
-  } catch {
-    showBrowserClearMsg("Serveur injoignable — profil non réinitialisé.");
+  } else {
+    // 409: a run is active; other errors (400/500): the server's error text
+    showMsg("browser-clear-status", describeStatus(res, {
+      network: serverUnreachableMsg("profil non réinitialisé"),
+      busy: "Une mise à jour est en cours — réessaie après la fin de l'exécution.",
+      auth: "la réinitialisation",
+      passthrough: { statuses: "any", fallback: (s) => `Échec de la réinitialisation (code HTTP ${s}).` },
+      fail: (s) => `Échec de la réinitialisation (code HTTP ${s}).`,
+    }));
   }
   // Restore the button: enabled only when a persistent profile exists
-  if (btn) btn.disabled = lastAgentStatus?.agent?.browserProfile == null;
+  if (btn) btn.disabled = statusUI.lastAgentStatus?.agent?.browserProfile == null;
 }
 
 /* ------------------------------ Discussion avec l'agent (chat page) ------------------------------ */
@@ -4899,18 +5024,45 @@ function chatRunAdopted() {
   return chat.expectedRunId == null || chat.adoptedRunId == null || chat.adoptedRunId === chat.expectedRunId;
 }
 
-function scrollChatToBottom() {
+/** Sticky-bottom window (px): a transcript scrolled within this distance of
+ *  its bottom counts as « pinned » — the reader is following the live flow. */
+const CHAT_PIN_THRESHOLD_PX = 48;
+
+/** True when the transcript is (still) near its bottom, i.e. live appends may
+ *  keep it anchored there. Never yanks: callers gate their scrolls on this. */
+function chatScrollPinned(zone) {
+  return zone.scrollHeight - zone.scrollTop - zone.clientHeight < CHAT_PIN_THRESHOLD_PX;
+}
+
+/** Sticky-follow across one transcript mutation: the pinned state is measured
+ *  BEFORE `mutate()` grows the transcript, then the landing happens after it.
+ *  Measuring after the growth would read the append's own push — a tall final
+ *  reply or a wholesale rebuild can carry an at-bottom reader more than the
+ *  48 px pin window away, so the gate would wrongly read « unpinned » and the
+ *  reply would stay below the fold (once broken, small later appends can
+ *  never re-pin). `mutate` runs synchronously; without a transcript zone it
+ *  just runs. */
+function chatFollow(mutate) {
   const zone = document.getElementById("chat-transcript");
-  if (zone) zone.scrollTop = zone.scrollHeight;
+  if (!zone) { mutate(); return; }
+  const pinned = chatScrollPinned(zone); // measured BEFORE the growth
+  mutate();
+  if (pinned) zone.scrollTop = zone.scrollHeight;
+}
+
+/** Forced sticky-bottom scroll of the transcript — the reader's own actions
+ *  only (send, boot render, post-clear render). Live-append paths must go
+ *  through chatFollow instead: this one measures the current state, which is
+ *  the wrong moment for a mutation that grows the transcript first. */
+function scrollChatToBottom(force = false) {
+  const zone = document.getElementById("chat-transcript");
+  if (!zone) return;
+  if (force || chatScrollPinned(zone)) zone.scrollTop = zone.scrollHeight;
 }
 
 function showChatMsg(msg) {
   const el = document.getElementById("chat-msg");
   if (el) el.textContent = msg;
-}
-
-function clearChatMsg() {
-  showChatMsg("");
 }
 
 /** Send + clear stay disabled while a run is active. The stop button follows
@@ -5081,10 +5233,25 @@ function makeErrorRow(rec) {
 
 /** Wholesale transcript render from the authoritative server state — the
  *  dedupe path for boot, runFinished and poll fallback. Never merge with a
- *  locally-built view: the GET answer is the single truth. */
-function renderChatTranscript(messages) {
+ *  locally-built view: the GET answer is the single truth.
+ *  force (boot render, post-clear render) lands the reader at the bottom; a
+ *  normal call (poll tick, run finish, busy re-sync) lands there only for a
+ *  reader who was pinned BEFORE the rebuild grows the transcript, and
+ *  otherwise restores the pre-render reading position exactly, so a 2 s poll
+ *  refresh never yanks someone reading an older message. */
+function renderChatTranscript(messages, force = false) {
   const zone = document.getElementById("chat-transcript");
   if (!zone) return;
+  // Both decisions are captured BEFORE the content is touched: wasPinned is
+  // what decides the bottom landing after the refill — re-measuring then
+  // would read a transcript possibly grown past the pin threshold (a tall
+  // assistant row pushing an at-bottom reader away) and wrongly skip the
+  // landing. savedTop keeps the exact restore position; the wipe itself does
+  // not reset the scroll in this synchronous sequence (no layout runs between
+  // the wipe and the refill), the save/restore is for safety and clarity
+  // across any future async gap between the two steps.
+  const wasPinned = force || chatScrollPinned(zone);
+  const savedTop = !wasPinned ? zone.scrollTop : null;
   zone.innerHTML = "";
   chat.pendingBubble = null;
   for (const rec of Array.isArray(messages) ? messages : []) {
@@ -5098,16 +5265,21 @@ function renderChatTranscript(messages) {
       zone.appendChild(rec.error ? makeErrorRow(rec) : makeAssistantRow(rec.text, rec.ts, rec.activity, rec.usage));
     }
   }
-  scrollChatToBottom();
+  if (savedTop !== null) {
+    zone.scrollTop = savedTop;
+  } else {
+    zone.scrollTop = zone.scrollHeight; // wasPinned pre-growth, never re-measured
+  }
 }
 
 /** Live append right after an accepted POST: the server persists the user
- *  message too, so the next authoritative render shows the same bubble. */
+ *  message too, so the next authoritative render shows the same bubble.
+ *  The reader's own send always scrolls — the one forced append. */
 function appendUserBubble(text) {
   const zone = document.getElementById("chat-transcript");
   if (!zone) return;
   zone.appendChild(makeUserRow(text, null));
-  scrollChatToBottom();
+  scrollChatToBottom(true);
 }
 
 /** Pending assistant bubble ("L'agent travaille…" + tool-activity lines).
@@ -5116,17 +5288,18 @@ function addPendingBubble() {
   const zone = document.getElementById("chat-transcript");
   if (!zone) return;
   if (chat.pendingBubble && chat.pendingBubble.isConnected) return;
-  const row = document.createElement("div");
-  row.className = "chat-row chat-row-assistant";
-  const bubble = document.createElement("div");
-  bubble.className = "chat-bubble chat-bubble-assistant chat-bubble-pending";
-  bubble.innerHTML =
-    `<div class="chat-activity" hidden></div>` +
-    `<span class="chat-pending-status">L'agent travaille…</span>`;
-  row.appendChild(bubble);
-  zone.appendChild(row);
-  chat.pendingBubble = bubble;
-  scrollChatToBottom();
+  chatFollow(() => {
+    const row = document.createElement("div");
+    row.className = "chat-row chat-row-assistant";
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble chat-bubble-assistant chat-bubble-pending";
+    bubble.innerHTML =
+      `<div class="chat-activity" hidden></div>` +
+      `<span class="chat-pending-status">L'agent travaille…</span>`;
+    row.appendChild(bubble);
+    zone.appendChild(row);
+    chat.pendingBubble = bubble;
+  });
 }
 
 /** Activity container of the pending bubble; un-hidden by the first line. */
@@ -5144,8 +5317,11 @@ function clearChatActivity() {
   }
 }
 
-/** Bounded single-line preview for the activity lines. */
-function chatPreviewLine(s, max) {
+/**
+ * Bounded single-line preview of any API text — shared by the chat activity
+ * lines and the /agent screen tab strip.
+ */
+function previewLine(s, max) {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max)}…` : t;
 }
@@ -5160,7 +5336,7 @@ function chatActivityCallLine(ev) {
   line.className = "chat-act-line";
   line.innerHTML =
     `<span class="chat-act-mark">▸</span> ` +
-    `<code class="chat-act-tool">${escapeHtml(String(ev.tool ?? ""))}(${escapeHtml(chatPreviewLine(ev.argsPreview, CHAT_ACTIVITY_MAX))})</code>`;
+    `<code class="chat-act-tool">${escapeHtml(String(ev.tool ?? ""))}(${escapeHtml(previewLine(ev.argsPreview, CHAT_ACTIVITY_MAX))})</code>`;
   return line;
 }
 
@@ -5212,56 +5388,62 @@ function makeChatActivityDetails(activity) {
  *  here — they scroll once at the end). */
 function appendChatActivityCall(ev, zone = chatActivityZone()) {
   if (!zone) return;
-  zone.appendChild(chatActivityCallLine(ev));
-  scrollChatToBottom();
+  chatFollow(() => zone.appendChild(chatActivityCallLine(ev)));
 }
 
 function appendChatActivityResult(ev, zone = chatActivityZone()) {
   if (!zone) return;
-  zone.appendChild(chatActivityResultLine(ev));
-  scrollChatToBottom();
+  chatFollow(() => zone.appendChild(chatActivityResultLine(ev)));
 }
 
 function appendChatActivityLagged(ev) {
   const zone = chatActivityZone();
   if (!zone) return;
   const dropped = Number(ev.dropped);
-  const line = document.createElement("div");
-  line.className = "chat-act-line chat-act-lag";
-  line.textContent = `⚠ ${Number.isFinite(dropped) ? dropped : 0} événements manqués (flux ralenti)`;
-  zone.appendChild(line);
-  scrollChatToBottom();
+  chatFollow(() => {
+    const line = document.createElement("div");
+    line.className = "chat-act-line chat-act-lag";
+    line.textContent = `⚠ ${Number.isFinite(dropped) ? dropped : 0} événements manqués (flux ralenti)`;
+    zone.appendChild(line);
+  });
 }
 
 /** Wholesale rebuild of the activity lines (workflow snapshot or a fallback
- *  poll tick — dedupe-safe). */
+ *  poll tick — dedupe-safe). The whole rebuild runs inside ONE chatFollow:
+ *  reusing the per-line live appenders here would re-measure after each line
+ *  already grew the bubble, so they are replaced by the raw line builders. */
 function renderChatActivity(events) {
   const zone = chat.pendingBubble ? chat.pendingBubble.querySelector(".chat-activity") : null;
   if (!zone) return;
-  zone.innerHTML = "";
-  for (const ev of Array.isArray(events) ? events : []) {
-    if (!ev || typeof ev !== "object") continue;
-    if (ev.type === "toolCall") appendChatActivityCall(ev, zone);
-    else if (ev.type === "toolResult") appendChatActivityResult(ev, zone);
-  }
-  zone.hidden = zone.children.length === 0;
-  scrollChatToBottom();
+  chatFollow(() => {
+    zone.innerHTML = "";
+    for (const ev of Array.isArray(events) ? events : []) {
+      if (!ev || typeof ev !== "object") continue;
+      if (ev.type === "toolCall") zone.appendChild(chatActivityCallLine(ev));
+      else if (ev.type === "toolResult") zone.appendChild(chatActivityResultLine(ev));
+    }
+    zone.hidden = zone.children.length === 0;
+  });
 }
 
 /** finalReply frame → show the markdown reply immediately in the pending
- *  bubble; the bubble stays "pending" until the authoritative re-render. */
+ *  bubble; the bubble stays "pending" until the authoritative re-render. The
+ *  markdown reply can be tall — the follow decision is measured BEFORE it
+ *  grows the transcript (chatFollow), otherwise it would push an at-bottom
+ *  reader past the pin threshold and strand itself below the fold. */
 function showChatFinalReply(ev) {
   const bubble = chat.pendingBubble;
   if (!bubble || !bubble.isConnected) return;
-  const status = bubble.querySelector(".chat-pending-status");
-  if (status) status.hidden = true;
-  const old = bubble.querySelector(".chat-reply");
-  if (old) old.remove();
-  const reply = document.createElement("div");
-  reply.className = "chat-reply";
-  reply.innerHTML = renderMarkdown(String(ev.text ?? ""));
-  bubble.appendChild(reply);
-  scrollChatToBottom();
+  chatFollow(() => {
+    const status = bubble.querySelector(".chat-pending-status");
+    if (status) status.hidden = true;
+    const old = bubble.querySelector(".chat-reply");
+    if (old) old.remove();
+    const reply = document.createElement("div");
+    reply.className = "chat-reply";
+    reply.innerHTML = renderMarkdown(String(ev.text ?? ""));
+    bubble.appendChild(reply);
+  });
 }
 
 /** Enters the waiting state: pending bubble + watch on the live workflow
@@ -5274,7 +5456,7 @@ function enterWaiting(runId) {
   chat.adoptedRunId = null;
   stopChatStream();
   stopChatPoll();
-  clearChatMsg();
+  showChatMsg("");
   addPendingBubble();
   setChatControls(true);
   startChatStream();
@@ -5283,47 +5465,16 @@ function enterWaiting(runId) {
 /** Opens the chat watch stream exactly once per waiting session. */
 function startChatStream() {
   if (chat.es || !chat.running) return;
-  if (typeof EventSource === "undefined") {
-    startChatPoll(); // very old browser: poll instead
-    return;
-  }
-  chat.errCount = 0;
-  const es = new EventSource(apiUrl(WORKFLOW_STREAM_PATH)); // GET: open by design
-  chat.es = es;
-  es.onopen = () => {
-    chat.errCount = 0; // successful (re)connection resets the failure streak
-  };
-  es.addEventListener("snapshot", (e) => {
-    try {
-      onChatSnapshot(JSON.parse(e.data));
-    } catch {
-      /* ignored frame */
-    }
+  openSseStream(chat, WORKFLOW_STREAM_PATH, {
+    onSnapshot: onChatSnapshot,
+    onFrame: handleChatEvent,
+    errLimit: WORKFLOW_ERR_LIMIT,
+    startPoll: startChatPoll,
   });
-  es.onmessage = (e) => {
-    try {
-      handleChatEvent(JSON.parse(e.data));
-    } catch {
-      /* ignored frame */
-    }
-  };
-  es.onerror = () => {
-    if (!chat.es) return; // waiting session already ended
-    chat.errCount += 1;
-    // Persistent failure: close the stream and fall back to polling while
-    // the run is going (bounded, see startChatPoll).
-    if (chat.errCount >= WORKFLOW_ERR_LIMIT) {
-      stopChatStream();
-      startChatPoll();
-    }
-  };
 }
 
 function stopChatStream() {
-  if (chat.es) {
-    chat.es.close();
-    chat.es = null;
-  }
+  stopSseStream(chat);
 }
 
 /** SSE snapshot frame: adopt the live run (activity lines rebuilt wholesale)
@@ -5385,71 +5536,66 @@ function handleChatEvent(ev) {
 }
 
 function stopChatPoll() {
-  chat.pollToken = null; // in-flight tick results are discarded via the token
-  if (chat.pollTimer) {
-    clearTimeout(chat.pollTimer);
-    chat.pollTimer = null;
-  }
+  stopBoundedPoll(chat);
 }
 
 /** SSE fallback: poll the authoritative transcript every ~2 s while the run
  *  is going (same cadence and bound as the workflow fallback). Wholesale
  *  renders dedupe; tool-activity lines rebuild from /api/agent/workflow. */
 function startChatPoll() {
-  stopChatPoll(); // single fallback at a time
-  chat.pollStarted = Date.now();
-  const token = chat.pollStarted;
-  chat.pollToken = token;
-  const tick = async () => {
-    if (chat.pollToken !== token) return;
-    const r = await refreshChatState();
-    if (chat.pollToken !== token) return; // ended elsewhere meanwhile
-    if (r.json) {
-      if (r.json.running) {
-        addPendingBubble(); // recreated fresh after the wholesale render
-      } else {
-        stopChatPoll();
-        chat.running = false;
-        chat.pendingBubble = null;
-        setChatControls(false);
-        return;
-      }
-      // Still running: rebuild the activity lines from the live workflow
-      // session (best effort — the display is decorative).
-      try {
-        const wfres = await fetch(apiUrl(WORKFLOW_PATH));
-        if (wfres.ok) {
-          const snap = await wfres.json();
-          if (snap && snap.run && snap.run.running) {
-            renderChatActivity(snap.events || []);
-          }
-        }
-      } catch {
-        /* activity display is best-effort */
-      }
-    } else if (r.unavailable) {
-      // Agent unconfigured mid-wait: stop waiting and say why (transient
-      // failures keep polling until the bound instead).
-      stopChatPoll();
-      chat.running = false;
-      chat.pendingBubble?.remove();
-      chat.pendingBubble = null;
-      setChatControls(false);
-      showChatMsg("Agent indisponible pour le moment — rechargez la page pour réessayer.");
-      return;
-    }
-    if (Date.now() - chat.pollStarted > WORKFLOW_POLL_MAX_MS) {
-      stopChatPoll();
+  runBoundedPoll(chat, {
+    ms: WORKFLOW_POLL_MS,
+    maxMs: WORKFLOW_POLL_MAX_MS,
+    tick: pollChatTick,
+    onBound() {
+      // Too-long wait: the same idle teardown as the done/unavailable branches
       chat.running = false;
       chat.pendingBubble?.remove();
       chat.pendingBubble = null;
       setChatControls(false);
       showChatMsg("L'attente a été trop longue — rechargez la page pour voir le résultat.");
-      return;
+    },
+  });
+}
+
+async function pollChatTick(token) {
+  const r = await refreshChatState();
+  if (chat.pollToken !== token) return false; // ended elsewhere meanwhile
+  if (r.json) {
+    if (r.json.running) {
+      addPendingBubble(); // recreated fresh after the wholesale render
+    } else {
+      stopChatPoll();
+      chat.running = false;
+      chat.pendingBubble = null;
+      setChatControls(false);
+      return false;
     }
-    chat.pollTimer = setTimeout(tick, WORKFLOW_POLL_MS);
-  };
-  tick();
+    // Still running: rebuild the activity lines from the live workflow
+    // session (best effort — the display is decorative).
+    try {
+      const wfres = await fetch(apiUrl(WORKFLOW_PATH));
+      if (wfres.ok) {
+        const snap = await wfres.json();
+        if (snap && snap.run && snap.run.running) {
+          renderChatActivity(snap.events || []);
+        }
+      }
+    } catch {
+      /* activity display is best-effort */
+    }
+  } else if (r.unavailable) {
+    // Agent unconfigured mid-wait: stop waiting and say why (transient
+    // failures keep polling until the bound instead).
+    stopChatPoll();
+    chat.running = false;
+    chat.pendingBubble?.remove();
+    chat.pendingBubble = null;
+    setChatControls(false);
+    showChatMsg("Agent indisponible pour le moment — rechargez la page pour réessayer.");
+    return false;
+  }
+  return true;
 }
 
 /** Re-fetches the authoritative transcript and re-renders it wholesale.
@@ -5514,41 +5660,25 @@ async function sendChatMessage() {
   }
   const sendBtn = document.getElementById("chat-send");
   if (sendBtn) sendBtn.disabled = true;
-  clearChatMsg();
-  try {
-    const res = await fetch(apiUrl(CHAT_PATH), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text }),
-    });
-    if (res.status === 202) {
-      // The runId may be absent from a malformed body: boot-like watch then
-      // (the single-run guard makes the next run the watched one)
-      let runId = null;
-      try {
-        runId = (await res.json()).runId ?? null;
-      } catch {
-        /* body ignored */
-      }
-      if (input) input.value = "";
-      appendUserBubble(text);
-      enterWaiting(runId);
-      return; // controls stay disabled until the run ends
-    }
-    if (res.status === 409) {
-      showChatMsg("Une exécution de l'agent est déjà en cours — réessayez dans un instant.");
-    } else if (res.status === 503) {
-      showChatMsg("Agent indisponible pour le moment.");
-    } else if (res.status === 400) {
-      showChatMsg("Message vide — rien à envoyer.");
-    } else if (res.status === 401) {
-      showChatMsg("Accès refusé — l'envoi exige le jeton d'authentification du serveur.");
-    } else {
-      showChatMsg(`Échec de l'envoi (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showChatMsg("Serveur injoignable — message non envoyé.");
+  showChatMsg("");
+  const res = await postJson(CHAT_PATH, { message: text });
+  if (res.status === 202) {
+    // The runId may be absent from a malformed body: boot-like watch then
+    // (the single-run guard makes the next run the watched one)
+    const runId = res.body?.runId ?? null;
+    if (input) input.value = "";
+    appendUserBubble(text);
+    enterWaiting(runId);
+    return; // controls stay disabled until the run ends
   }
+  showChatMsg(describeStatus(res, {
+    network: serverUnreachableMsg("message non envoyé"),
+    busy: "Une exécution de l'agent est déjà en cours — réessayez dans un instant.",
+    refused: "Message vide — rien à envoyer.",
+    auth: "l'envoi",
+    unavailable: AGENT_UNAVAILABLE_MSG,
+    fail: (s) => `Échec de l'envoi (code HTTP ${s}).`,
+  }));
   if (sendBtn) sendBtn.disabled = false; // failure path only: 202 keeps it disabled while watching
 }
 
@@ -5564,31 +5694,21 @@ async function stopChatRun() {
   if (!chat.running) return;
   const stopBtn = document.getElementById("chat-stop");
   if (stopBtn) stopBtn.disabled = true;
-  clearChatMsg();
-  try {
-    const res = await fetch(apiUrl(AGENT_STOP_PATH), { method: "POST" });
-    if (res.ok) {
-      let body = null;
-      try {
-        body = await res.json();
-      } catch {
-        /* malformed body: fall through to the "déjà terminée" reading */
-      }
-      if (body && body.stopped) {
-        showChatMsg("Arrêt demandé — l'exécution va s'interrompre.");
-      } else {
-        showChatMsg("L'exécution s'est déjà terminée.");
-      }
-      return; // stop accepted (or already finished): the watch closes the session
-    }
-    if (res.status === 401) {
-      showChatMsg("Accès refusé — l'arrêt exige le jeton d'authentification du serveur.");
-    } else {
-      showChatMsg(`Échec de l'arrêt (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showChatMsg("Serveur injoignable — arrêt non envoyé.");
+  showChatMsg("");
+  const res = await postJson(AGENT_STOP_PATH);
+  if (res.ok) {
+    showChatMsg(
+      res.body && res.body.stopped
+        ? "Arrêt demandé — l'exécution va s'interrompre."
+        : "L'exécution s'est déjà terminée.",
+    );
+    return; // stop accepted (or already finished): the watch closes the session
   }
+  showChatMsg(describeStatus(res, {
+    network: serverUnreachableMsg("arrêt non envoyé"),
+    auth: "l'arrêt",
+    fail: (s) => `Échec de l'arrêt (code HTTP ${s}).`,
+  }));
 }
 
 /** « Effacer la conversation »: idempotent server-side clear, then the local
@@ -5599,38 +5719,27 @@ async function stopChatRun() {
  *  re-syncs instead of wiping — no silent divergence with the server. */
 async function clearConversation() {
   if (chat.running) return;
-  clearChatMsg();
-  try {
-    const res = await fetch(apiUrl(CHAT_CLEAR_PATH), { method: "POST" });
-    if (res.ok) {
-      let body = null;
-      try {
-        body = await res.json();
-      } catch {
-        /* malformed body: fall back to the plain-clear behavior */
-      }
-      if (body && body.ok === false) {
-        // Busy: nothing was cleared server-side — say so and re-sync the
-        // local view with the authoritative transcript
-        showChatMsg("Une exécution de l'agent est en cours — conversation non effacée.");
-        await refreshChatState();
-        return;
-      }
-      renderChatTranscript([]);
-      // Real clear: the server wiped the session usage with the transcript.
-      renderChatUsage(null);
+  showChatMsg("");
+  const res = await postJson(CHAT_CLEAR_PATH);
+  if (res.ok) {
+    if (res.body && res.body.ok === false) {
+      // Busy: nothing was cleared server-side — say so and re-sync the
+      // local view with the authoritative transcript
+      showChatMsg("Une exécution de l'agent est en cours — conversation non effacée.");
+      await refreshChatState();
       return;
     }
-    if (res.status === 401) {
-      showChatMsg("Accès refusé — l'effacement exige le jeton d'authentification du serveur.");
-    } else if (res.status === 503) {
-      showChatMsg("Agent indisponible pour le moment.");
-    } else {
-      showChatMsg(`Échec de l'effacement (code HTTP ${res.status}).`);
-    }
-  } catch {
-    showChatMsg("Serveur injoignable — conversation non effacée.");
+    renderChatTranscript([], true); // post-clear: the transcript was just emptied
+    // Real clear: the server wiped the session usage with the transcript.
+    renderChatUsage(null);
+    return;
   }
+  showChatMsg(describeStatus(res, {
+    network: serverUnreachableMsg("conversation non effacée"),
+    auth: "l'effacement",
+    unavailable: AGENT_UNAVAILABLE_MSG,
+    fail: (s) => `Échec de l'effacement (code HTTP ${s}).`,
+  }));
 }
 
 /** Chat page boot (silent-hide rules): a static deploy never POSTs → the
@@ -5650,7 +5759,7 @@ async function initChat() {
   }
   if (!body || !Array.isArray(body.messages)) return;
   section.hidden = false;
-  renderChatTranscript(body.messages);
+  renderChatTranscript(body.messages, true); // boot render: land at the bottom
   renderChatUsage(body.usage);
   if (body.running) {
     enterWaiting(null);
@@ -5789,6 +5898,7 @@ function setupPublicSiteLink() {
 
 function showFetchError(err) {
   const zone = document.getElementById("error-zone");
+  if (!zone) return;
   if (STATIC_DATA) {
     // Static deployment: there is no server to "start" — the failure is the
     // published data file itself (its config.js URL is the useful pointer).
@@ -5805,7 +5915,7 @@ function showFetchError(err) {
     <div class="error-box">
       <h2 style="border:none; margin-top:0">Impossible de charger les données</h2>
       <p>${escapeHtml(err && err.message ? err.message : String(err))}</p>
-      <p>Serveur injoignable ou donnée invalide. Le site sert ses données via l'API du
+      <p>${SERVER_UNREACHABLE_PREFIX} ou donnée invalide. Le site sert ses données via l'API du
       serveur dynamique (<code>/api/data</code>)&nbsp;: assurez-vous qu'il tourne.</p>
       <p>Depuis ce répertoire, lancez&nbsp;:</p>
       <p><code>airsoft-ops serve</code></p>
@@ -6035,14 +6145,14 @@ function init() {
   // Pill on every page; the workflow block and history list are agent-page-only
   // (their DOM is absent on the home page — both are null-guarded anyway)
   loadAgentStatus().then(() => {
-    if (PAGE === "agent" && agentConfigured) {
+    if (PAGE === "agent" && statusUI.agentConfigured) {
       void initAgentActivity();
       initAgentScreen(); // « Écran de l'agent » viewer, next to the workflow block
     }
     // Chat page: the same viewer folded into a collapsible panel inside #chat.
     // The REMOTE_MODE guard inside initAgentScreen stays authoritative — on a
     // static deploy #chat never unhides anyway, so nothing shows regardless.
-    if (PAGE === "chat" && agentConfigured) initAgentScreen();
+    if (PAGE === "chat" && statusUI.agentConfigured) initAgentScreen();
   });
   if (PAGE === "agent") loadHistory();
   if (PAGE === "chat") void initChat(); // silent-hide on remote deploys / unconfigured agent

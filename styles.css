@@ -22,6 +22,7 @@
   --rouge: #c14a3a;
   --radius: 8px;
   --page-max: 1600px;      /* max content width (main + footer) */
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -108,8 +109,6 @@ h2 {
 }
 .nav-toggle:hover { border-color: var(--accent); }
 .nav-toggle:hover span { background: var(--accent-bright); }
-.nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
 /* Scroll lock while the panel is open */
 html.nav-open { overflow: hidden; }
 
@@ -158,7 +157,6 @@ html.nav-open .nav-panel { transform: none; visibility: visible; }
   transition: border-color .15s, color .15s;
 }
 .nav-close:hover { border-color: var(--accent); color: var(--accent-bright); }
-.nav-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nav-links {
   list-style: none;
   margin: .4rem 0 0;
@@ -177,7 +175,6 @@ html.nav-open .nav-panel { transform: none; visibility: visible; }
   transition: border-color .15s, color .15s;
 }
 .nav-links a:hover { border-color: var(--accent); color: var(--accent-bright); text-decoration: none; }
-.nav-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Active-page highlight: current route gets the accent + a small dash marker */
 .nav-links a.active { color: var(--accent-bright); border-color: var(--accent); }
 .nav-links a.active::before {
@@ -203,9 +200,21 @@ html.nav-open .nav-panel { transform: none; visibility: visible; }
   transition: border-color .15s, color .15s;
 }
 .nav-top-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
-.nav-top-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Shared keyboard-focus ring of the custom controls (one rule instead of a
+   copy per pill/button; the genuine variants keep their own rules below:
+   thead th uses a negative offset, the chat stop uses rouge). */
+:is(.nav-toggle, .nav-close, .nav-links a, .nav-top-btn, .filter-controls .chip,
+  .status-pill-btn, .ev-cell-btn, .terrain-link, .info-dialog-close,
+  .public-site-link, .agent-run-btn, .schedule-chip, .event-card .ng-pick-btn,
+  .agent-screen-img, .screen-lightbox-close, .chat-clear-btn):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 @media (prefers-reduced-motion: reduce) {
+  /* JS-driven scrolls (flashRow, nav-top) gate their smooth behavior on this
+     query too; html's scroll-behavior must not re-animate anchor jumps */
+  html { scroll-behavior: auto; }
   .nav-panel, .nav-backdrop { transition: none; }
 }
 
@@ -231,7 +240,6 @@ html.nav-open .nav-panel { transform: none; visibility: visible; }
   transition: color .15s, background .15s, border-color .15s;
 }
 .filter-controls .chip:hover { color: var(--text); }
-.filter-controls .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filter-controls .chip[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
@@ -418,7 +426,7 @@ tbody td {
 tbody tr:last-child td { border-bottom: none; }
 tbody tr.entry-row:hover { background: rgba(122, 139, 63, .07); }
 tr.flash td { background: rgba(163, 185, 85, .18) !important; transition: background 1.2s; }
-tbody td .nc { color: #6b6f5e; font-style: italic; }
+tbody td .nc { color: #8a8e7a; font-style: italic; }
 td.cell-nom a { font-weight: 600; }
 /* UA-font reset for the clickable statut pill: a <button> must render in the
    site font like every other custom control (.terrain-link convention).
@@ -447,7 +455,6 @@ td.cell-nom a { font-weight: 600; }
   transition: filter .15s;
 }
 .status-pill-btn:hover { filter: brightness(1.2); }
-.status-pill-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* "Prochaines parties" cell (unified table): short preview — date + lieu only,
    the relative labels, notes and the association's prochaines text live in the
    info modal. Tight cap so the cell never balloons on long lieu values; the
@@ -473,7 +480,6 @@ td.cell-nom a { font-weight: 600; }
   text-align: left;
 }
 .ev-cell-btn:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
-.ev-cell-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Inline hint when the cell has no dated game to preview (prochaines-only) */
 .ev-cell-btn .ev-cell-more { font-size: .78rem; font-style: italic; color: var(--text-dim); }
 .liens-list { margin: 0; padding: 0; list-style: none; }
@@ -495,7 +501,6 @@ td.cell-nom a { font-weight: 600; }
   transition: color .15s;
 }
 .terrain-link:hover { color: var(--text); }
-.terrain-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Distance cell's zone tag (unified table): timeline annotation, on its own
    line under the distance value */
 .entry-row .ev-zone { display: block; margin-top: .1rem; }
@@ -541,7 +546,9 @@ td.cell-nom a { font-weight: 600; }
 /* Table-cell details (« Statut », « Prochaines parties »): same card panel
    language as the site (panel bg, border, radius, tokens). padding: 0 on the
    dialog keeps the backdrop-click guard exact — the content covers the whole
-   panel, so only ::backdrop clicks ever land on the dialog element itself. */
+   panel, so only ::backdrop clicks ever land on the dialog element itself.
+   The entrance animation rises + slightly scales + fades (~260 ms soft ease) —
+   shared by every info modal (statut, prochaines parties, détail de partie). */
 #info-dialog {
   padding: 0;
   border: 1px solid var(--border);
@@ -551,6 +558,7 @@ td.cell-nom a { font-weight: 600; }
   max-width: min(640px, 90vw);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
   font-size: .85rem; /* table-consistent body typography */
+  animation: info-dialog-in .26s cubic-bezier(.22, .9, .32, 1.05);
 }
 /* Backdrop: dark veil + a blurred view of the page behind (prefixed prop —
    Safari; without support the veil alone remains, a clean degrade), fading
@@ -560,11 +568,6 @@ td.cell-nom a { font-weight: 600; }
   backdrop-filter: blur(7px) saturate(.9) brightness(.92);
   -webkit-backdrop-filter: blur(7px) saturate(.9) brightness(.92);
   animation: info-backdrop-in .2s ease-out;
-}
-/* Entrance: rise + slight scale + fade (~260 ms soft ease) — shared by every
-   info modal (statut, prochaines parties, détail de partie). */
-#info-dialog {
-  animation: info-dialog-in .26s cubic-bezier(.22, .9, .32, 1.05);
 }
 @keyframes info-dialog-in {
   from { opacity: 0; transform: translateY(16px) scale(.96); }
@@ -606,7 +609,6 @@ td.cell-nom a { font-weight: 600; }
   cursor: pointer;
 }
 .info-dialog-close:hover { color: var(--text); border-color: var(--accent); }
-.info-dialog-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .info-dialog-body {
   padding: .8rem 1.1rem 1rem;
   max-height: 70vh;
@@ -641,8 +643,10 @@ td.cell-nom a { font-weight: 600; }
   align-items: center;
   gap: .4rem;
 }
-/* The « Ma prochaine partie » marker: same chip language as the calendar card */
-.game-detail .ng-chip {
+/* The « Ma prochaine partie » marker chip (calendar card + dialog body):
+   one accent rule — the dialog caps it nowrap, the card drops it under the
+   date line */
+.game-detail .ng-chip, .event-card .ng-chip {
   display: inline-block;
   padding: .05rem .55rem;
   border-radius: 999px;
@@ -652,8 +656,9 @@ td.cell-nom a { font-weight: 600; }
   font-size: .7rem;
   font-weight: 600;
   letter-spacing: .03em;
-  white-space: nowrap;
 }
+.game-detail .ng-chip { white-space: nowrap; }
+.event-card .ng-chip { margin-top: .45rem; }
 /* Compact Liens line: null-url liens grey + non-clickable, French label kept */
 .game-detail .ng-liens {
   margin: .55rem 0 .2rem;
@@ -706,7 +711,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 .agent-pill.ok .pill-dot { background: var(--vert); }
 .agent-pill.err .pill-dot { background: var(--orange); }
 .agent-pill.idle { border-style: dashed; }
-.agent-pill.idle .pill-dot { background: #6b6f5e; }
+.agent-pill.idle .pill-dot { background: #8a8e7a; }
 .agent-pill.run { color: var(--text); border-color: var(--accent); }
 .agent-pill.run .pill-dot { background: var(--accent-bright); animation: pill-pulse 1.2s ease-in-out infinite; }
 .pill-warn { color: var(--text-dim); cursor: help; }
@@ -732,7 +737,6 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   transition: border-color .15s, color .15s;
 }
 .public-site-link:hover, .public-site-link:focus-visible { border-color: var(--accent); color: var(--accent-bright); text-decoration: none; }
-.public-site-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Historique des mises à jour (agent page) ---------- */
 /* Section header shared by the title and the "run now" action. */
@@ -758,7 +762,6 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   transition: border-color .15s, color .15s, background .15s;
 }
 .agent-run-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-bright); }
-.agent-run-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .agent-run-btn:disabled { opacity: .45; cursor: default; }
 .inline-msg { font-size: .78rem; color: var(--orange); }
 #history-list { display: flex; flex-direction: column; }
@@ -775,7 +778,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   flex-wrap: wrap;
 }
 .hist-date {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .76rem;
   color: var(--text-dim);
   white-space: nowrap;
@@ -828,8 +831,9 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 /* ---------- Planification (weekday schedule editor, agent page) ---------- */
 /* Compact config strip inside #historique, same visual family as the activity
    card and the run button. Weekday toggle chips mirror .filter-controls .chip;
-   values are filled from /api/status by app.js. */
-.schedule-block {
+   values are filled from /api/status by app.js. The connexions/notes/browser
+   cards (.credentials-block) share this exact panel shape. */
+.schedule-block, .credentials-block {
   margin: .9rem 0;
   padding: .55rem .8rem .6rem;
   background: var(--panel);
@@ -870,7 +874,6 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   transition: color .15s, background .15s, border-color .15s;
 }
 .schedule-chip:hover:not(:disabled) { color: var(--text); }
-.schedule-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .schedule-chip[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
@@ -960,7 +963,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   letter-spacing: .06em;
 }
 .ng-value { overflow-wrap: anywhere; }
-.ng-value .nc, .ng-players .nc { color: #6b6f5e; font-style: italic; }
+.ng-value .nc, .ng-players .nc { color: #8a8e7a; font-style: italic; }
 .ng-rel { color: var(--text-dim); font-size: .8rem; }
 .ng-date { margin: .1rem 0 .3rem; font-size: .92rem; font-weight: 600; }
 /* « Joueurs : » — the tracked line, value greyed by the n.c. convention */
@@ -1045,7 +1048,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 /* Réplique-rule chip: the amber liseré marks a game-level constraint */
 .ng-chip-pill.rule { border-color: rgba(210, 148, 34, .55); background: rgba(210, 148, 34, .1); }
 /* n.c. values inside a chip keep the greyed convention */
-.ng-chip-pill .nc { color: #6b6f5e; font-style: italic; }
+.ng-chip-pill .nc { color: #8a8e7a; font-style: italic; }
 /* Météo pill: the loading placeholder (wx-txt filled by populateWeatherChips),
    then the filled state; a failed fetch degrades to the muted dashed chip */
 .ng-chip-pill.weather .wx-txt { color: var(--text); }
@@ -1091,19 +1094,8 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 
 /* Calendar-card marker + pick button (« Je jouerai ici ») — rendered inside
    the .event-card anchor; the button handler stops propagation so a click
-   never follows the card's row deep link */
-.event-card .ng-chip {
-  display: inline-block;
-  margin-top: .45rem;
-  padding: .05rem .55rem;
-  border-radius: 999px;
-  background: rgba(122, 139, 63, .18);
-  border: 1px solid var(--accent);
-  color: #b8d06a;
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .03em;
-}
+   never follows the card's row deep link. The marker chip itself shares the
+   grouped .ng-chip accent rule in the game-detail block above. */
 .event-card .ng-pick-btn {
   display: inline-block;
   margin-top: .45rem;
@@ -1118,22 +1110,14 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   transition: border-color .15s, color .15s;
 }
 .event-card .ng-pick-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-bright); }
-.event-card .ng-pick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .event-card .ng-pick-btn:disabled { opacity: .7; cursor: default; }
 .ng-pick-msg { display: block; margin-top: .3rem; font-size: .75rem; color: var(--orange); }
 
 /* ---------- Connexions (agent credentials, agent page) ---------- */
-/* Card mirrors .schedule-block (same visual family). The list shows the stored
+/* Card in the shared panel-card shape above. The list shows the stored
    connection NAMES only — never a value: badges reuse .hist-chip, each row
    carries its own destructive button (reuses .chat-clear-btn) and the form
    reuses .schedule-controls above. */
-.credentials-block {
-  margin: .9rem 0;
-  padding: .55rem .8rem .6rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
 .credentials-help { margin: 0 0 .5rem; font-size: .76rem; color: var(--text-dim); }
 #credentials-list:not(:empty) { margin-bottom: .55rem; }
 .cred-row {
@@ -1147,7 +1131,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 }
 .cred-row:last-child { border-bottom: none; }
 .cred-name {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .76rem;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -1162,6 +1146,9 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 .cred-field input[type="password"] { width: 10rem; min-width: 0; max-width: 100%; }
 #cred-totp-secret { width: 26rem; max-width: 100%; }
 .credentials-empty { margin: .1rem 0; font-size: .78rem; color: var(--text-dim); }
+/* Grey info line of the nextgame editor (same look as .credentials-empty,
+   its own class — no coupling to the connexions/notes empty states) */
+.grey-info { margin: .1rem 0; font-size: .78rem; color: var(--text-dim); }
 
 /* ---------- Mémoire de l'agent (notes, agent page) ---------- */
 /* The notes block reuses the .credentials-block card + .schedule-controls
@@ -1188,8 +1175,9 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 .note-edit-actions { display: flex; align-items: center; gap: .4rem; }
 
 /* ---------- Activité de l'agent (live workflow, agent page) ---------- */
-/* Lives at the top of #historique: panel card, events streamed/polled. */
-.agent-activity {
+/* Lives at the top of #historique: panel card, events streamed/polled. The
+   .agent-screen viewer card below shares this exact panel shape. */
+.agent-activity, .agent-screen {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1227,7 +1215,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
 .wf-divider { color: var(--text-dim); font-size: .74rem; letter-spacing: .05em; margin-top: .25rem; }
 .wf-turn { color: var(--text-dim); font-size: .73rem; margin-left: .4rem; }
 .wf-tool {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .75rem;
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -1236,7 +1224,7 @@ a.agent-run-btn { display: inline-flex; align-items: center; text-decoration: no
   display: inline-block;
 }
 .wf-toolname {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .78rem;
 }
 .wf-dur { color: var(--text-dim); font-size: .74rem; }
@@ -1279,7 +1267,7 @@ details.wf-result > summary:hover .wf-preview { color: var(--text); }
   color: var(--text-dim);
 }
 .wf-reply-md code {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .78rem;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -1301,21 +1289,16 @@ details.wf-result > summary:hover .wf-preview { color: var(--text); }
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0 .3rem;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .74rem;
 }
 
 /* ---------- Écran de l'agent (viewport screenshot, agent page) ---------- */
 /* Sits under the live workflow card: latest browser screenshot + escaped
    caption (timestamp, title, url), or the dimmed placeholder/degraded note.
-   Same panel vocabulary as .agent-activity. */
-.agent-screen {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: .6rem .8rem .7rem;
-  margin-bottom: .9rem;
-}
+   Same panel vocabulary as .agent-activity (grouped with it above).
+   position:relative anchors the takeover marker (its offsetParent). */
+.agent-screen { position: relative; }
 .agent-screen-img {
   display: block;
   max-width: 100%;
@@ -1334,7 +1317,7 @@ details.wf-result > summary:hover .wf-preview { color: var(--text); }
 .agent-screen-url {
   display: block;
   word-break: break-all;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .73rem;
 }
 .agent-screen-status {
@@ -1403,9 +1386,7 @@ details.wf-result > summary:hover .wf-preview { color: var(--text); }
    the caption carries a dim « Cliquer pour agrandir » hint (app.js appends it
    to the caption when a frame exists). */
 .agent-screen-img { cursor: zoom-in; }
-.agent-screen-img:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Takeover engaged: the frame becomes an input surface (crosshair), no zoom. */
-.agent-screen { position: relative; }
 .agent-screen-img.agent-screen-takeover { cursor: crosshair; }
 .agent-takeover-key {
   border: 1px solid var(--border);
@@ -1516,19 +1497,71 @@ html.screen-lightbox-open { overflow: hidden; }
   cursor: pointer;
 }
 .screen-lightbox-close:hover { border-color: var(--accent); color: var(--accent-bright); }
-.screen-lightbox-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Discussion avec l'agent (chat page) ---------- */
+/* Chat-app layout, scoped to this page (the shared stylesheet serves four
+   pages): #chat is a flex column whose min-height fills the space the rest
+   of the page leaves — the transcript is the one growing item (scrolls
+   internally) and the input row stays visible at the bottom of the viewport.
+   --chat-page-chrome = measured allowance for everything AROUND #chat, so
+   the section's min-height is calc(100dvh - chrome) (root 16px):
+     header ≈ 6.8rem   (padding 1.6+1.2rem · h1 1.6rem×1.5 + .2rem margin ·
+                       subtitle .88rem×1.5 · 1px border-bottom)
+   + 2rem     #chat's section margin-top (main has no top padding)
+   + 2rem     main padding-bottom
+   + 2.5rem   footer margin-top
+   + ≈ 10.7rem footer box (padding 1.5+2rem · warning card · one footer line)
+   = ≈ 24rem measured desktop (24.9rem at ≥1600px where the header fonts
+   grow — covered by the same value); a little slack absorbs the single-line
+   h1/subtitle wraps of the 800–1000px band. Below 800px those lines (and
+   the footer) wrap → 29rem; on short screens the transcript's 18rem floor
+   simply wins and the page scrolls instead. */
+body[data-page="chat"] { --chat-page-chrome: 26rem; }
+@media (max-width: 800px) {
+  body[data-page="chat"] { --chat-page-chrome: 29rem; }
+}
+body[data-page="chat"] #chat {
+  display: flex;
+  flex-direction: column;
+  /* dvh tracks the mobile URL bar. Every candidate value embeds var(), so no
+     engine validates any of them at parse time and the old cascade fallback
+     never worked: on a dvh-less engine both declarations resolved to the
+     initial value via the invalid-at-computed-value rule — NOT to the vh
+     line. Base is therefore the vh value (valid everywhere); a @supports
+     block carries the dvh override — its condition is parse-time evaluated,
+     so dvh-capable engines always get the well-formed dvh line. */
+  min-height: calc(100vh - var(--chat-page-chrome));
+}
+@supports (width: 1dvh) {
+  body[data-page="chat"] #chat {
+    min-height: calc(100dvh - var(--chat-page-chrome));
+  }
+}
+/* The transcript is the one growing flex item — the h2, intro, screen panel,
+   usage chip, input row and message line keep their content height. flex-basis
+   0, NOT auto (`flex: 1 1 auto`): an auto basis would size the box to its
+   content, grow the section with the conversation and push the input row
+   off-screen; basis 0 pins the box to the space the min-height leaves, long
+   conversations overflow INTO it (scroll below) and the screen panel, when
+   expanded, grows the section instead (the transcript floor holds). The 18rem
+   floor guards the zero-free-space case (short viewport, expanded screen
+   panel): an overflow-y:auto container's automatic flex minimum is already 0,
+   so without the floor the transcript would simply collapse to nothing
+   there. */
+body[data-page="chat"] #chat-transcript {
+  flex: 1 1 0;
+  min-height: 18rem;
+}
 /* Transcript: scrollable log, bubbles appended at the bottom. Same panel
    vocabulary as .agent-activity; user bubble = accent-tinted, right-aligned;
    assistant bubbles carry the event-card accent edge; error records get the
-   rouge mark. */
+   rouge mark. Height belongs to the chat-page flex layout above (no
+   max-height cap: the box fills the space the section leaves to it). */
 .chat-intro { margin: 0 0 .8rem; font-size: .88rem; color: var(--text-dim); }
 .chat-transcript {
   display: flex;
   flex-direction: column;
   gap: .6rem;
-  max-height: min(64vh, 640px);
   overflow-y: auto;
   background: var(--bg-soft);
   border: 1px solid var(--border);
@@ -1588,7 +1621,7 @@ html.screen-lightbox-open { overflow: hidden; }
   color: var(--text-dim);
 }
 .chat-bubble code {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .78rem;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -1663,7 +1696,7 @@ html.screen-lightbox-open { overflow: hidden; }
 .chat-act-line { font-size: .76rem; line-height: 1.5; word-break: break-word; }
 .chat-act-mark { color: var(--text-dim); }
 .chat-act-tool {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .72rem;
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -1674,7 +1707,7 @@ html.screen-lightbox-open { overflow: hidden; }
 .chat-act-ok { color: #9dd29d; font-weight: 700; }
 .chat-act-err { color: #e58a7c; font-weight: 700; }
 .chat-act-toolname {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: .74rem;
 }
 .chat-act-dur { color: var(--text-dim); font-size: .72rem; }
@@ -1755,7 +1788,6 @@ html.screen-lightbox-open { overflow: hidden; }
   transition: border-color .15s, color .15s;
 }
 .chat-clear-btn:hover:not(:disabled) { border-color: var(--rouge); color: #e58a7c; }
-.chat-clear-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chat-send-btn:disabled, .chat-clear-btn:disabled { opacity: .45; cursor: default; }
 /* « Arrêter » : stop of the watched chat run — same shape as the clear
    button, with rouge (destructive-ish) accents. Managed by setChatControls:
