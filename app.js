@@ -335,15 +335,121 @@ function distKm(lat1, lon1, lat2, lon2) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/* ------------------------- Terrain fields (multi-sites) ------------------------- */
+
+/* An entry may carry an optional `terrains` list — one field per playable
+ * site: { nom, coords?, milieu?, rating?, note? } (coords null = not
+ * geolocated). Events may name one of them through their `terrain`
+ * reference. The helpers below normalize that shape; the flat `coords` and
+ * `terrain` fields keep their meaning for entries without the list. */
+
+/** Strict {lat, lon} validation for rendering: both present, finite numbers,
+ *  inside the geographic bounds. Server-side validation guarantees this —
+ *  it is a rendering-time guard against malformed payloads. */
+function validCoords(c) {
+  if (!c || typeof c !== "object") return null;
+  const { lat, lon } = c;
+  if (
+    typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90 ||
+    typeof lon !== "number" || !Number.isFinite(lon) || lon < -180 || lon > 180
+  ) return null;
+  return { lat, lon };
+}
+
+/** Normalized location points of an entry: one per `terrains` item when the
+ *  list is present (items WITHOUT coords stay in the list, flagged by their
+ *  null coords, so the map and the cells can skip them), otherwise a single
+ *  synthetic point built from the flat `coords` (no field identity). */
+function markerPointsOf(entry) {
+  const list = Array.isArray(entry?.terrains) ? entry.terrains : null;
+  if (list && list.length > 0) {
+    return list.map((t) => ({
+      nom: typeof t?.nom === "string" && t.nom.trim() !== "" ? t.nom.trim() : null,
+      coords: validCoords(t?.coords),
+      milieu: typeof t?.milieu === "string" ? t.milieu : null,
+      rating: Number.isInteger(t?.rating) && t.rating >= 1 && t.rating <= 5 ? t.rating : null,
+      note: typeof t?.note === "string" && t.note.trim() !== "" ? t.note.trim() : null,
+    }));
+  }
+  return [{ nom: null, coords: validCoords(entry?.coords), milieu: null, rating: null, note: null }];
+}
+
+/** The entry's primary location: the first coords-bearing point, or the flat
+ *  `coords` as last resort. The deep link and every zone/distance/weather
+ *  computation resolve the entry through it. */
+function primaryCoordsOf(entry) {
+  return markerPointsOf(entry).find((p) => p.coords)?.coords ?? validCoords(entry?.coords);
+}
+
+/** Location point hosting an event: an event `terrain` reference matching a
+ *  field name (trimmed, case-insensitive) wins, else the first
+ *  coords-bearing point, else the synthetic flat point. null when nothing
+ *  is geolocatable. */
+function resolveField(entry, ev) {
+  const points = markerPointsOf(entry);
+  // The name match decides the FIELD on its own: a named field without
+  // coords is not geolocatable → null (no silent neighbour fallback)
+  const name = typeof ev?.terrain === "string" ? ev.terrain.trim().toLowerCase() : "";
+  if (name) {
+    const match = points.find((p) => p.nom !== null && p.nom.toLowerCase() === name);
+    if (match) return match.coords ? match : null;
+  }
+  return points.find((p) => p.coords) || null;
+}
+
+/** Presentation map of the milieu tokens (emoji + French label; an unknown
+ *  token renders no pill anywhere). */
+const MILIEU_META = {
+  cqb: { label: "CQB", emoji: "🏢" },
+  foret: { label: "Forêt", emoji: "🌲" },
+  mixte: { label: "Mixte", emoji: "🌲🏢" },
+};
+
+/** Milieu pill of one field — nothing for an unknown or absent token. */
+function milieuPillHtml(milieu) {
+  const meta = typeof milieu === "string" ? MILIEU_META[milieu] : null;
+  if (!meta) return "";
+  return `<span class="t-milieu">${meta.emoji} ${escapeHtml(meta.label)}</span>`;
+}
+
+/** Personal rating of one field — filled/hollow stars with the « Note
+ *  personnelle » tooltip; nothing when unrated. */
+function starsHtml(rating) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return "";
+  let spans = "";
+  for (let i = 1; i <= 5; i++) {
+    spans += `<span class="star${i <= rating ? " on" : ""}">${i <= rating ? "★" : "☆"}</span>`;
+  }
+  return `<span class="t-stars" title="Note personnelle">${spans}</span>`;
+}
+
+/** Personal note of one field as a muted block span; `clamp` adds the
+ *  single-line ellipsis of the table cell (the full text then rides the
+ *  title tooltip). Nothing when the note is absent. */
+function terrainNoteHtml(note, clamp = false) {
+  if (!note) return "";
+  const title = clamp ? note : "Note personnelle";
+  return `<span class="t-note${clamp ? " clamp" : ""}" title="${escapeHtml(title)}">${escapeHtml(note)}</span>`;
+}
+
+/** Inline pill + stars fragment of one field (field lines of map popups,
+ *  facts Terrain value); "" when the field carries neither. */
+function terrainStarsMeta(point) {
+  const pill = milieuPillHtml(point?.milieu);
+  const stars = starsHtml(point?.rating);
+  return pill || stars ? `<span class="t-meta">${pill}${stars}</span>` : "";
+}
+
 /** True when an entry is inside the selected anchor zones (distance filter).
  *  No zone selected → keep everything. An entry without coords can't be
  *  measured → hide it as soon as any zone is active. */
 function entryWithinZones(entry) {
   if (state.zones.size === 0) return true;
-  if (!entry.coords) return false;
+  const coords = primaryCoordsOf(entry);
+  if (!coords) return false;
   for (const key of state.zones) {
     const a = ANCHORS[key];
-    if (a && distKm(entry.coords.lat, entry.coords.lon, a.lat, a.lon) <= state.maxKm) {
+    if (a && distKm(coords.lat, coords.lon, a.lat, a.lon) <= state.maxKm) {
       return true;
     }
   }
@@ -501,10 +607,18 @@ function gameFactsHtml(entry, event, { includeDate = true } = {}) {
   }
   if (entry?.commune) rows.push(["Commune", ncSpan(entry.commune)]);
   if (event?.lieu) rows.push(["Lieu", ncSpan(event.lieu)]);
-  if (entry?.terrain) rows.push(["Terrain", ncSpan(entry.terrain)]);
+  // Terrain row: the resolved field (name + pill + stars + note) for an
+  // entry carrying a `terrains` list; the legacy free text otherwise
+  const fieldPt = resolveField(entry, event) ?? null;
+  if (fieldPt?.nom) {
+    const starsMeta = terrainStarsMeta(fieldPt);
+    rows.push(["Terrain", `${escapeHtml(fieldPt.nom)}${starsMeta ? ` ${starsMeta}` : ""}${terrainNoteHtml(fieldPt.note, false)}`]);
+  } else if (entry?.terrain) {
+    rows.push(["Terrain", ncSpan(entry.terrain)]);
+  }
   if (entry?.distance) {
     // Same live annotation as the table's Distance cells
-    const zoneTag = nearestZoneTag(entry.coords);
+    const zoneTag = nearestZoneTag(primaryCoordsOf(entry));
     rows.push(["Distance", `${ncSpan(entry.distance)}${zoneTag ? ` <span class="ev-zone">${escapeHtml(zoneTag)}</span>` : ""}`]);
   }
   if (entry?.horaires) {
@@ -690,8 +804,9 @@ function weatherChipHtml(entry, date) {
   // Shape + month/day bounds: a rolled-over date (e.g. 2026-13-99) must not
   // pretend to be a forecast target — component bounds, zero-padded lexical
   // comparison. (Feb-30-style slips harmlessly: server validation rejects it.)
+  const coords = primaryCoordsOf(entry);
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date ?? "");
-  if (!entry?.coords || !m || m[2] < "01" || m[2] > "12" || m[3] < "01" || m[3] > "31") return "";
+  if (!coords || !m || m[2] < "01" || m[2] > "12" || m[3] < "01" || m[3] > "31") return "";
   const diff = daysFromToday(date);
   if (!Number.isFinite(diff)) return "";
   if (diff < 0) return "";
@@ -702,8 +817,8 @@ function weatherChipHtml(entry, date) {
       "off",
       `title="Météo Open-Meteo — au-delà de ${WEATHER_HORIZON_DAYS} jours"`);
   }
-  const attrs = `data-w-lat="${escapeHtml(String(entry.coords.lat))}"` +
-    ` data-w-lon="${escapeHtml(String(entry.coords.lon))}"` +
+  const attrs = `data-w-lat="${escapeHtml(String(coords.lat))}"` +
+    ` data-w-lon="${escapeHtml(String(coords.lon))}"` +
     ` data-w-date="${escapeHtml(date)}"`;
   return `<span class="ng-chip-pill weather" ${attrs}>` +
     `<span class="ic" aria-hidden="true">🌐</span><span class="wx-txt">météo…</span></span>`;
@@ -828,8 +943,9 @@ function groupByWeek(events) {
 
 /** Game chips of a calendar card: the event's typed time ONLY (the habitual
  *  horaires never bleed onto a date that didn't type its own), the price
- *  (event → entry) and the répliques rule (event → entry, amber pill).
- *  Compact pill sizes (.ev-chips). */
+ *  (event → entry), the répliques rule (event → entry, amber pill) and the
+ *  resolved terrain field's pill/stars when it carries a milieu or rating
+ *  (plain data — never remote-degraded). Compact pill sizes (.ev-chips). */
 function eventChipsHtml(entry, event) {
   const chips = [];
   const hours = timeRange(event?.heureDebut, event?.heureFin);
@@ -838,6 +954,16 @@ function eventChipsHtml(entry, event) {
   if (prixHead) chips.push(chipPill("💶", escapeHtml(prixHead), null, `title="Tarif joueur équipé"`));
   const repliques = event?.repliques || entry?.repliques || null;
   if (repliques) chips.push(chipPill("🛡", ncSpan(repliques), "rule", `title="Types de répliques"`));
+  // Terrain chip: one compact pill for the event's resolved field, only
+  // when it carries a known milieu (« 🌲 Forêt ») or a rating (« ⭐ 4 »)
+  const field = Array.isArray(entry?.terrains) && entry.terrains.length > 0 ? resolveField(entry, event) : null;
+  const milieuMeta = field && typeof field.milieu === "string" ? MILIEU_META[field.milieu] : null;
+  if (field && (milieuMeta || field.rating)) {
+    const inner = milieuMeta
+      ? `${escapeHtml(milieuMeta.label)}${field.rating ? ` · ⭐ ${escapeHtml(String(field.rating))}` : ""}`
+      : escapeHtml(String(field.rating));
+    chips.push(chipPill(milieuMeta ? milieuMeta.emoji : "⭐", inner, null, `title="Terrain"`));
+  }
   return chips.length ? `<div class="ev-chips">${chips.join("")}</div>` : "";
 }
 
@@ -853,8 +979,9 @@ function eventCard(ev) {
   const rel = relativeDate(ev.date);
   const soon = daysFromToday(ev.date) >= 0 && daysFromToday(ev.date) <= SOON_DAYS;
   // With a zone filter active, show the distance to the nearest active anchor
-  // instead of the static region tag
-  const zoneTag = nearestZoneTag(ev.entry.coords);
+  // instead of the static region tag (multi-field entries resolve through
+  // their primary field)
+  const zoneTag = nearestZoneTag(primaryCoordsOf(ev.entry));
   // « Ma prochaine partie » marker: the card the owner picked (same-origin
   // deploys only — the tracker GET/POST channels are not CORS-readable)
   const picked = nextGameMatches(ev);
@@ -974,10 +1101,11 @@ function scrollToEntry(region, id) {
   const dep = document.getElementById("dep-all");
   if (search) search.value = "";
   if (dep) dep.value = "";
-  // The zone filter (calendar chips) is not a table-local control: a
-  // coords-less entry, or one beyond the max-km range, stays hidden after the
-  // dep/search reset — clear the zones the same way (chips reset) and let the
-  // same rendering path the chip bindings use re-render the table.
+  // The zone filter (calendar chips) is not a table-local control: an entry
+  // with no geolocatable point (primaryCoordsOf), or one beyond the max-km
+  // range, stays hidden after the dep/search reset — clear the zones the same
+  // way (chips reset) and let the same rendering path the chip bindings use
+  // re-render the table.
   const entry = (state.data[region] || []).find((e) => e.id === id);
   if (state.zones.size > 0 && entry && !entryWithinZones(entry)) {
     state.zones.clear();
@@ -1034,13 +1162,56 @@ function initMap() {
   return true;
 }
 
-function popupHtml(entry) {
+/** Entry popup body (commune, distance/frequency, next game, links) — shared
+ *  by the plain entry popup and the field popups. */
+function popupBodyHtml(entry) {
   const next = nextUpcomingEvent(entry);
-  return `<strong>${escapeHtml(entry.nom)}</strong><br>
-          ${escapeHtml(entry.commune)} (${escapeHtml(entry.dep)})<br>
+  return `${escapeHtml(entry.commune)} (${escapeHtml(entry.dep)})<br>
           ${ncSpan(entry.distance)} · ${ncSpan(entry.frequence)}<br>
           ${next ? `Prochaine partie&nbsp;: ${escapeHtml(formatDate(next.date))} (<span class="ev-rel${daysFromToday(next.date) <= SOON_DAYS ? " soon" : ""}">${escapeHtml(relativeDate(next.date))}</span>)<br>` : ""}
           Liens&nbsp;: ${liensInlineHtml(entry)}`;
+}
+
+/** Plain entry popup — the unchanged single-location shape (the junction
+ *  after the name line keeps the legacy bytes). */
+function popupHtml(entry) {
+  return `<strong>${escapeHtml(entry.nom)}</strong><br>
+          ${popupBodyHtml(entry)}`;
+}
+
+/** Pill + stars (inline) + note (block) of one field as compact lines; ""
+ *  when the field carries nothing. */
+function popupFieldMetaHtml(point) {
+  const line = terrainStarsMeta(point);
+  return (line ? `<div class="terrain-line">${line}</div>` : "") + terrainNoteHtml(point?.note, false);
+}
+
+/** Popup of a marker WITHOUT a `terrains` list / of an entry with a single
+ *  field: the plain entry shape, enriched only when the resolved point
+ *  carries pill/stars/note. */
+function singlePopupHtml(entry, point) {
+  const extra = popupFieldMetaHtml(point);
+  return extra
+    ? `<strong>${escapeHtml(entry.nom)}</strong><br>${extra}${popupBodyHtml(entry)}`
+    : popupHtml(entry);
+}
+
+/** Field-scoped popup of a multi-field entry: the field line names the site
+ *  the marker stands for (pill + stars inline, note underneath), the entry's
+ *  usual popup body follows. */
+function fieldPopupHtml(entry, point) {
+  const starsMeta = terrainStarsMeta(point);
+  return `<strong>${escapeHtml(entry.nom)}</strong><br>
+          <span class="t-field">${escapeHtml(point.nom ?? "")}</span>${starsMeta ? ` ${starsMeta}` : ""}<br>
+          ${terrainNoteHtml(point.note, false)}
+          ${popupBodyHtml(entry)}`;
+}
+
+/** Tooltip of one map marker: the entry name for the primary location,
+ *  « entry — field » for the other fields of a multi-field entry. */
+function mapTooltipText(entry, point, primary) {
+  if (primary || !point.nom) return entry.nom;
+  return `${entry.nom} — ${point.nom}`;
 }
 
 /** All links of an entry joined by " · " (none → "n.c."). Inline version for popups. */
@@ -1064,32 +1235,42 @@ function renderMap() {
   const bounds = [];
   for (const region of REGIONS) {
     for (const entry of state.data[region] || []) {
-      if (!entry.coords) continue;
+      const points = markerPointsOf(entry).filter((p) => p.coords);
+      if (points.length === 0) continue;
       const color = STATUS_COLOR[entry.statut];
-      // Game imminent (≤ SOON_DAYS): expanding ring under the main marker (SVG stroke-width animation)
+      const multiField = points.length > 1;
+      // Game imminent (≤ SOON_DAYS): expanding ring under the field hosting
+      // the NEXT game — one ring per entry (SVG stroke-width animation)
       const next = nextUpcomingEvent(entry);
       if (next && daysFromToday(next.date) >= 0 && daysFromToday(next.date) <= SOON_DAYS) {
-        markerLayer.addLayer(L.circleMarker([entry.coords.lat, entry.coords.lon], {
-          radius: 8,
-          color: color,
-          weight: 3,
-          fill: false,
-          interactive: false,
-          className: "map-pulse",
-        }));
+        const ringPoint = resolveField(entry, next);
+        if (ringPoint?.coords) {
+          markerLayer.addLayer(L.circleMarker([ringPoint.coords.lat, ringPoint.coords.lon], {
+            radius: 8,
+            color: color,
+            weight: 3,
+            fill: false,
+            interactive: false,
+            className: "map-pulse",
+          }));
+        }
       }
-      const marker = L.circleMarker([entry.coords.lat, entry.coords.lon], {
-        radius: 8,
-        color: "#000000",
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.92,
-      });
-      marker.bindPopup(popupHtml(entry));
-      marker.bindTooltip(entry.nom, { direction: "top", offset: [0, -6] });
-      markerLayer.addLayer(marker);
-      markerById.set(entry.id, marker);
-      bounds.push([entry.coords.lat, entry.coords.lon]);
+      // One data marker per geolocated field; the deep link targets the
+      // PRIMARY (first coords-bearing) marker
+      for (const [index, point] of points.entries()) {
+        const marker = L.circleMarker([point.coords.lat, point.coords.lon], {
+          radius: 8,
+          color: "#000000",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.92,
+        });
+        marker.bindPopup(multiField ? fieldPopupHtml(entry, point) : singlePopupHtml(entry, point));
+        marker.bindTooltip(escapeHtml(mapTooltipText(entry, point, index === 0)), { direction: "top", offset: [0, -6] });
+        markerLayer.addLayer(marker);
+        if (index === 0) markerById.set(entry.id, marker);
+        bounds.push([point.coords.lat, point.coords.lon]);
+      }
     }
   }
   if (bounds.length > 1) {
@@ -1101,20 +1282,22 @@ function renderMap() {
 }
 
 /** Terrain-cell click → map: scroll to the map section, fly to the entry's
- *  spot (no animation under prefers-reduced-motion), open its popup and pulse
- *  a temporary accent ring. One ring at a time: a re-click before expiry
- *  clears the previous ring + timer instead of stacking. */
+ *  primary location (no animation under prefers-reduced-motion), open its
+ *  popup and pulse a temporary accent ring. One ring at a time: a re-click
+ *  before expiry clears the previous ring + timer instead of stacking. */
 function highlightOnMap(entry) {
-  if (!map || !entry.coords) return;
+  // Multi-field entries resolve through their primary field
+  const coords = primaryCoordsOf(entry);
+  if (!map || !coords) return;
   const section = document.getElementById("carte");
   if (section) {
     section.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }
   const zoom = Math.max(map.getZoom(), 11);
   if (prefersReducedMotion()) {
-    map.setView([entry.coords.lat, entry.coords.lon], zoom);
+    map.setView([coords.lat, coords.lon], zoom);
   } else {
-    map.flyTo([entry.coords.lat, entry.coords.lon], zoom);
+    map.flyTo([coords.lat, coords.lon], zoom);
   }
   // Popup on the DATA marker; no-op after a re-render dropped the marker
   const marker = markerById.get(entry.id);
@@ -1126,7 +1309,7 @@ function highlightOnMap(entry) {
     highlightTimer = null;
     highlightLayer.clearLayers();
   }
-  highlightLayer.addLayer(L.circleMarker([entry.coords.lat, entry.coords.lon], {
+  highlightLayer.addLayer(L.circleMarker([coords.lat, coords.lon], {
     radius: 12,
     weight: 3,
     color: "#a3b955",
@@ -1140,12 +1323,14 @@ function highlightOnMap(entry) {
   }, 4000);
 }
 
-/** Entries without coordinates, listed below the map. */
+/** Entries without coordinates, listed below the map. An entry carries a
+ *  marker as soon as ONE of its locations is geolocatable — a `coords: null`
+ *  entry with geolocated fields stays off this list. */
 function renderNoGeo() {
   const zone = document.getElementById("no-geo");
   zone.innerHTML = "";
   const missing = REGIONS
-    .flatMap((r) => (state.data[r] || []).filter((e) => !e.coords));
+    .flatMap((r) => (state.data[r] || []).filter((e) => !markerPointsOf(e).some((p) => p.coords)));
   if (missing.length === 0) return;
   const details = document.createElement("details");
   const summary = document.createElement("summary");
@@ -1474,14 +1659,42 @@ function liensCellHtml(entry) {
   return `<ul class="liens-list">${items.join("")}</ul>`;
 }
 
-/** Terrain cell: a geolocated entry with a REAL place value deep-links to the
- *  map (button → highlightOnMap); a non-place — missing coords, empty or n.c.
- *  value — has nothing to highlight and keeps the plain ncSpan rendering.
- *  The button text is the raw data value (escaped), like ncSpan would render. */
+/** Terrain cell (unified table): the legacy deep-link button (button →
+ *  highlightOnMap; needs a geolocatable primary AND a label) with, beneath
+ *  it, the row's field meta when the entry carries a `terrains` list —
+ *  DISTINCT milieu pills over the fields (list order), the primary field's
+ *  stars and its personal note (clamped second line, full text in the
+ *  title tooltip). Entries with fields keep the button even when the flat
+ *  `coords` is gone; the button label falls back to the primary field's
+ *  name when the legacy free text was retired. */
 function terrainCellHtml(entry) {
-  if (!entry.coords || isNcValue(entry.terrain)) return ncSpan(entry.terrain);
-  const text = String(entry.terrain ?? "").trim();
-  return `<button type="button" class="terrain-link" title="Voir sur la carte">${escapeHtml(text)}</button>`;
+  const points = markerPointsOf(entry);
+  const primary = points.find((p) => p.coords) || null;
+  // Row meta: DISTINCT milieu pills over the fields (list order) + the
+  // primary field's stars and its note (clamped below; tooltip carries the
+  // full text)
+  const seen = new Set();
+  const pills = [];
+  for (const pt of points) {
+    const pill = milieuPillHtml(pt.milieu);
+    if (!pill || seen.has(pt.milieu)) continue;
+    seen.add(pt.milieu);
+    pills.push(pill);
+  }
+  const line = `${pills.join("")}${starsHtml(primary?.rating)}`;
+  const meta = (line ? `<span class="terrain-line">${line}</span>` : "") + terrainNoteHtml(primary?.note, true);
+  // Legacy deep-link: needs a geolocatable primary AND a label — the entry's
+  // own text when it is a real value, else the primary field's name (an
+  // entry whose legacy free text was retired)
+  const flat = entry?.terrain;
+  const flatReal = !isNcValue(flat);
+  const label = flatReal ? String(flat ?? "").trim() : primary?.nom || "";
+  const button = primary && label
+    ? `<button type="button" class="terrain-link" title="Voir sur la carte">${escapeHtml(label)}</button>`
+    : "";
+  // Without meta, the EXACT legacy DOM (bare button / plain ncSpan)
+  if (!meta) return button || ncSpan(entry.terrain);
+  return `<span class="terrain-cell">${button || ncSpan(entry.terrain)}${meta}</span>`;
 }
 
 function renderTable() {
@@ -1515,8 +1728,9 @@ function renderTable() {
     tr.id = `entry-${region}-${entry.id}`;
     // Distance annotation: with a calendar zone filter active, a geolocated row
     // also shows the computed km to the nearest active anchor (presentation
-    // only — the distance DATA VALUE is untouched)
-    const zoneTag = nearestZoneTag(entry.coords);
+    // only — the distance DATA VALUE is untouched). Multi-field entries
+    // resolve through their primary field.
+    const zoneTag = nearestZoneTag(primaryCoordsOf(entry));
     tr.innerHTML = `
       <td class="cell-nom">${escapeHtml(entry.nom)}</td>
       <td>${ncSpan(entry.commune)}</td>
@@ -1604,6 +1818,15 @@ function renderSources() {
       }
     }
   }
+  // Empty aggregate (the published data.json carries no entry `sources` —
+  // missing key or [] alike): the « Sources » block degrades away — its h2
+  // label and the empty list hide so the public page keeps no empty husk,
+  // while the legend above keeps rendering. Data-driven on purpose (no
+  // deploy gating): dynamic deploys still render whenever sources exist.
+  const empty = zone.children.length === 0;
+  const heading = zone.previousElementSibling;
+  if (heading && heading.tagName === "H2") heading.hidden = empty;
+  zone.hidden = empty;
 }
 
 /* ------------------------------ Historique des mises à jour ------------------------------ */
@@ -5536,6 +5759,23 @@ function setupNavActivePage() {
   }
 }
 
+/** « Agent » / « Chat » nav entries: the published static site does not ship
+ *  agent.html / chat.html (the publish prunes them), so on a static deploy the
+ *  entries hide at boot — no published link targets a removed page. Same
+ *  STATIC_DATA detection as the « Site public » link; the markup ships shared
+ *  and hiding keeps it that way (dynamic deploys keep the full nav). */
+function setupNavEntries() {
+  if (!STATIC_DATA) return;
+  for (const link of document.querySelectorAll("#nav-panel .nav-links a")) {
+    try {
+      const target = new URL(link.getAttribute("href"), location.href).pathname.split("/").pop();
+      if (target === "agent.html" || target === "chat.html") link.parentElement.hidden = true;
+    } catch {
+      /* unparseable href: skip */
+    }
+  }
+}
+
 /** Header « Site public » link (stable UI-chrome URL): shown ONLY on the
  *  dynamic server — the anchor ships hidden in the HTML, and the published
  *  static site receives these very files, so it stays hidden there (its data
@@ -5713,6 +5953,7 @@ function setupStatic(page) {
   }
   setupNavigation();
   setupNavActivePage();
+  setupNavEntries();
   setupPublicSiteLink();
   if (page === "agent") {
     if (REMOTE_MODE) {

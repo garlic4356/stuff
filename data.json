@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastVerified": "2026-12-11"
+    "lastVerified": "2026-12-13"
   },
   "rennes": [
     {
@@ -23,16 +23,12 @@
           "url": "https://www.france-airsoft.fr/forum/index.php?showtopic=219210"
         }
       ],
-      "sources": [
-        "https://www.france-airsoft.fr/forum/index.php?showtopic=219210",
-        "https://www.net1901.org/association/CONCEPT-AIRSOFT,1000070547.html"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 01/03/2021 (W353021572)",
       "distance": "~30 min",
       "statutDetail": "profil Facebook « Conceptairsoft Iffendic » (672 amis) relu connecté le 10/12/2026 : post de tête (creation_time du DOM 18/11/2026 07h43Z ; légende devenue « Dernière partie de l'année,, » — le post est ré-édité à chaque annonce) affiche l'affiche complète de la partie du 13/12 relevée par capture : PAF 10 €, places limitées, paiement obligatoire avant participation, ouverture 8h30, chrony 9h00, début 9h45, scénario festif et surprises, vente de répliques d'occasion, adresse « Le Landier des Pagourais, 35750 Iffendic » ; restauration sur place à réserver (panini, gaufres) ; QR d'inscription décodé le 10/12 : lien SumUp https://pay.sumup.com/b2c/QN7TCI4F (page lue : « Veuillez payer 10 € à CONCEPT AIRSOFT — Passe une journée spéciale Noël », paiement CB/GPay en tant qu'invité avec NOM COMPLET saisi — c'est la liste des payeurs qui constitue le registre : AUCUN compteur public) ; RECHERCHE APPROFONDIE du nombre d'inscrits le 10/12 : 2 réactions et zéro commentaire au post, pas d'événement FB, aucune fiche XP, groupe « Airsoft Bretagne (Pas de Vente) » sans repost (recherches iffendic et trémelin), topic France-Airsoft inaccessible (rendu impossible / archive HS) — l'effectif n'est connu QUE des organisateurs (Messenger au profil ou +33 6 70 55 79 09 affiché) ; RETEX du 30/11/2026 (20h38 UTC) atteste la dominicale du 29/11 JOUÉE ; tombola du 13/12 : cartes à gratter ; base XP relue le 09/12 : aucune fiche",
       "frequence": "~2 week-ends/mois",
       "prochaines": "Suivantes via Facebook",
-      "terrain": "Forêt + bâtiments (vestiaires, eau, BBQ) · stand 55 m · chrony · recharge HPA/LiPo",
       "events": [
         {
           "date": "2026-07-19",
@@ -53,7 +49,17 @@
       "coords": {
         "lat": 48.1017,
         "lon": -2.039
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Forêt du Lac de Trémelin (Iffendic)",
+          "coords": {
+            "lat": 48.1017,
+            "lon": -2.039
+          },
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "triskel-airsoft",
@@ -71,14 +77,11 @@
           "url": "https://triskel-airsoft.org/viewforum.php?f=10"
         }
       ],
-      "sources": [
-        "https://triskel-airsoft.org/viewforum.php?f=10"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 05/12/2008 · ex-Foug'R'Soft (~30 actifs)",
       "distance": "~35–45 min",
       "statutDetail": "forum des parties (viewforum f=10) relu le 02/12/2026 : « CALENDRIER DES PARTIES 2027 » inchangé (publié par Uren le 12/11/2026, dernière réponse Epaulard le 12/11 — 17 samedis planifiés du 09/01/2027 (Mordelles) au 11/12/2027, USA-RUSSIE le 24/04/2027 et partie REAL CAP le 05/06/2027) ; « PARTIE DU SAMEDI 12 DECEMBRE 2026 [COMBOURG] » toujours active (19 réponses, dernier message par Bratac le 01/12/2026 à 19:04) ; sujet « L'Usine de Percy, le 21 Novembre (réservé aux membres et sur invitations)-COMPLET » en place (dernier message le 22/11 13h42) ; sujet « ENTRETIEN DU TERRAIN MORDELLES - 14/11/2026 » = entretien, sans partie (non compté comme événement) ; la partie du 31/10/2026 à Combourg a eu lieu (sujet actif jusqu'au 01/11) ; la partie du 10/10/2026 à Mordelles reste ANNULEE",
       "frequence": "2 samedis/mois",
-      "terrain": "2 sites forêt semi-CQB + Fun Parc (membres)",
       "events": [
         {
           "date": "2026-08-29",
@@ -114,7 +117,25 @@
       "coords": {
         "lat": 47.9439,
         "lon": -1.4603
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de Combourg",
+          "coords": {
+            "lat": 48.382972,
+            "lon": -1.76625
+          },
+          "milieu": "foret"
+        },
+        {
+          "nom": "Terrain de Mordelles",
+          "coords": {
+            "lat": 48.08103,
+            "lon": -1.808361
+          },
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "cbi-airsoft",
@@ -128,19 +149,26 @@
           "url": "https://cbi35airsoft.forumactif.org/"
         }
       ],
-      "sources": [
-        "https://cbi35airsoft.forumactif.org/"
-      ],
+      "sources": [],
       "type": "Asso · terrain privé 17 ha",
       "distance": "~40 min",
       "statutDetail": "page d'annonce cbi35airsoft.forumactif.org re-relue le 25/11/2026 (rendu complet) : bandeau inchangé « DÉGÂTS CONSTATÉS — SÉCURITÉ DES JOUEURS PRIORITAIRE — TERRAIN FERMÉ » avec état « TRAVAUX EN COURS » (dégâts de l'exploitation forestière — chemins défoncés, arbres tombés, zones instables), terrain fermé jusqu'à remise en état d'une zone de jeu exploitable, appel aux volontaires et partie offerte à la réouverture maintenus, prochaine session de travaux toujours sans date affichée (zone dynamique « ↻ Chargement de la prochaine session… » non résolue)",
       "frequence": "~1 partie/mois (habituel)",
       "prochaines": "Réouverture après travaux — partie offerte aux bénévoles, date non fixée",
-      "terrain": "Village + CQB + forêt",
       "coords": {
         "lat": 47.978,
         "lon": -1.955
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain privé 17 ha (Lassy)",
+          "coords": {
+            "lat": 47.978,
+            "lon": -1.955
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "panthera-forest",
@@ -162,16 +190,12 @@
           "url": "https://www.facebook.com/panthera.forest/"
         }
       ],
-      "sources": [
-        "https://panthera-forest.wixsite.com/panthera-forest",
-        "https://www.facebook.com/panthera.forest/"
-      ],
+      "sources": [],
       "type": "Asso + team",
       "distance": "~40 min",
       "statutDetail": "mur Facebook relu le 25/11/2026 : en tête, RETEX inchangé du 15/11 « Merci d'avoir participé à notre dernière dominicale de l'année ! Nous reprendrons les parties l'année prochaine ! Photos du 15/11/2026 ! » avec album Drive public « 2026/11/15 » (48 fichiers — relu le 16/11) ; dominicale du 15/11/2026 tenue (confirmée par Messenger le 14/11 à 22h20) ; aucune annonce de date pour 2027 au relevé du 25/11 ; site officiel Wix re-vérifié HTTP 200 le 09/12/2026 ; page « Panthera Forest - Association Airsoft » toujours en ligne (1,7 K abonnés)",
       "frequence": "~1 OP/mois (souvent vacances scol., 1–2 j)",
       "prochaines": "Reprise annoncée pour 2027 — dates à venir via Facebook / bandeau du site",
-      "terrain": "2 forêts + zone CQB · terrain ouvert (découverte)",
       "events": [
         {
           "date": "2026-10-17",
@@ -192,7 +216,17 @@
       "coords": {
         "lat": 48.3017,
         "lon": -1.8636
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Site du Bourgneuf (Meillac)",
+          "coords": {
+            "lat": 48.3017,
+            "lon": -1.8636
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "cyr-airsoft",
@@ -214,20 +248,26 @@
           "url": "https://www.facebook.com/Cyrairsoft/"
         }
       ],
-      "sources": [
-        "https://cyrairsoft.wixsite.com/airsoft-bretagne",
-        "https://www.facebook.com/Cyrairsoft/"
-      ],
+      "sources": [],
       "type": "Asso (©2016)",
       "distance": "~45–55 min",
       "statutDetail": "site officiel toujours en ligne (HTTP 200 re-vérifié le 09/12/2026) ; accueil inchangé (terrain à Guer — village de combat CQB, forêts et plaines entre Rennes et Vannes, répliques en location, aucune date de partie publique affichée) ; page Inscription du site : « Pas d'événements pour le moment » (dernier constat complet du 03/11/2026)",
       "frequence": "Jeu régulier adhérents + parties ouvertes",
       "prochaines": "Via inscriptions site",
-      "terrain": "Village de combat CQB + forêts + plaines · répliques en location",
       "coords": {
         "lat": 47.895,
         "lon": -2.2064
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de Guer (village de combat)",
+          "coords": {
+            "lat": 47.895,
+            "lon": -2.2064
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "breizh-special-force",
@@ -249,11 +289,7 @@
           "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/924995855"
         }
       ],
-      "sources": [
-        "https://ia-asso.fr/associations/W354007855",
-        "https://www.societe.com/societe/breizh-special-force-airsoft-924995855.html",
-        "https://airsoft-en-france.fr/associations/breizh-special-force-airsoft/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 29/01/2024 (JO 05/03/2024, SIRET 924 995 855 00013)",
       "distance": "~1h",
       "statutDetail": "fiche RNA re-vérifiée le 14/10/2026 (ia-asso.fr — « Breizh Special Force Airsoft », Pleugueneuc, association sportive d'airsoft organisatrice d'événements) ; fiche annuaire airsoft-en-france.fr re-consultée le 09/12/2026 (toujours en ligne HTTP 200, fiche établie à partir des données déclaratives : SIRET 924 995 855 00013, 1 La Lande Besnard, 35720 Pleugueneuc — non revendiquée par l'association, aucune actu du lieu) ; aucune date de partie publique trouvée en ligne (recherches Bing du 03/11/2026 et DDG du 14/10/2026 ; re-check web du 11/11/2026 : Bing, DDG et Mojeek bloqués par des captchas)",
@@ -281,15 +317,11 @@
           "url": "https://www.helloasso.com/associations/ath-airsoft-team-heulinoise"
         }
       ],
-      "sources": [
-        "https://ath-airsoft.fr/agenda/",
-        "https://www.helloasso.com/associations/ath-airsoft-team-heulinoise"
-      ],
+      "sources": [],
       "type": "Asso · bureau de 5 bénévoles · groupes GIL & GOR",
       "distance": "~1h20–1h30 (limite sud)",
       "statutDetail": "agenda ath-airsoft.fr/agenda relu le 11/12/2026 : PLUS AUCUNE partie affichée — la FLEX du 05/12/2026 n'y figure plus et aucune date nouvelle n'est publiée ; la page annonce le cycle « UN PLANNING TOUS LES 6 MOIS : deux sessions de publication, l'une en janvier, l'autre en juillet/août » (prochain relevé public attendu avec la publication de janvier) ; la page renvoie à la FAQ et à la page générique HelloAsso (aucun lien de billetterie d'événement affiché) ; page HelloAsso de l'asso inaccessible le 11/12/2026 (défi anti-bot « Instant », aucune action en cours consultable) ; la FLEX du 29/11 n'était plus affichée au relevé du 02/12",
       "frequence": "2 événements/mois (sam./dim. alternés), 30 joueurs max",
-      "terrain": "1 ha · village CQB bois · safe zone",
       "prix": {
         "montant": 10.0,
         "unite": "journee",
@@ -325,7 +357,17 @@
       "coords": {
         "lat": 47.1325,
         "lon": -1.2736
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de La Chapelle-Heulin",
+          "coords": {
+            "lat": 47.1325,
+            "lon": -1.2736
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "real-airsoft",
@@ -389,9 +431,7 @@
           "url": "https://www.facebook.com/100065482536280/"
         }
       ],
-      "sources": [
-        "https://www.facebook.com/100065482536280/"
-      ],
+      "sources": [],
       "type": "Asso (fiche RNA)",
       "distance": "~1h–1h15",
       "statutDetail": "fiche RNA (net1901) re-vérifiée le 12/10/2026 ; page Facebook « Confrérie d'airsoft armoricaine - CDA » re-consultée connecté le 04/12/2026 (18 abonnés, contact association.cda22@gmail.com, page Amateur Sports Team) : mur inchangé — publications « updated their status » affichant « This content isn't available right now » (visibilité limitée à un cercle), aucune publication datée accessible ; aucune preuve d'activité datée récente",
@@ -469,11 +509,7 @@
           "url": "https://www.net1901.org/association/MAYENNE-AIRSOFT,136288.html"
         }
       ],
-      "sources": [
-        "https://www.helloasso.com/associations/mayenne-airsoft",
-        "https://www.facebook.com/groups/259751626779/",
-        "https://www.net1901.org/association/MAYENNE-AIRSOFT,136288.html"
-      ],
+      "sources": [],
       "type": "Asso · 2006",
       "distance": "~1h30 (bord de zone)",
       "statutDetail": "groupe Facebook « Mayenne Airsoft, the official group » relu le 09/12/2026 : groupe désormais PRIVÉ (317 membres, contenu visible uniquement des membres) ; bandeau d'activité « aucune publication aujourd'hui · 13 publications le mois dernier · aucun nouveau membre la semaine dernière » — activité récente constatée mais contenu inaccessible hors membres ; tracker places-airsoft relu le 09/12 (étiquette du jour) : aucune section Mayenne (aucune billetterie à venir listée) ; base Airsoft XP relue le 09/12 : aucune fiche de cette asso ; déroulement de la dominicale du 08/11 toujours non confirmable ; les parties des 11/10 et 25/10/2026 sont passées (billetteries HelloAsso, relevé du 23/10/2026)",
@@ -522,9 +558,7 @@
           "url": "https://assoce.fr/waldec/W532007909/LAVAL-AIRSOFT-TEAM"
         }
       ],
-      "sources": [
-        "http://www.assoce.fr/waldec/W532007909/LAVAL-AIRSOFT-TEAM"
-      ],
+      "sources": [],
       "type": "Asso · 01/2026 (W532007909)",
       "distance": "~1h45–2h (hors zone)",
       "statutDetail": "page HelloAsso re-vérifiée le 03/11/2026 : toujours aucune action en cours ; page Instagram relu le 04/12/2026 (96 abonnés) : bio « 🔫 Laval Airsoft Team · Parties & entraînements · Laval » avec lien vers un groupe Facebook (facebook.com/share/g/1VxgkGaYrj/?mibextid=wwXIfr), publications non visibles hors connexion ; aucune partie publique datée trouvée (re-check web du 11/11/2026 : Bing, DDG et Mojeek bloqués par des captchas) ; fiche RNA (assoce.fr) inchangée",
@@ -555,12 +589,7 @@
           "url": "https://www.net1901.org/association/AIRSOFT-TEAM-OUEST-MAYENNE-A.T.O.M.,1408360.html"
         }
       ],
-      "sources": [
-        "https://www.facebook.com/airsoftteamouestmayenne/",
-        "https://www.facebook.com/groups/452077255486919/",
-        "https://www.instagram.com/airsoft_team_ouest_mayenne/",
-        "https://www.net1901.org/association/AIRSOFT-TEAM-OUEST-MAYENNE-A.T.O.M.,1408360.html"
-      ],
+      "sources": [],
       "type": "Asso (fiche RNA)",
       "distance": "~1h45 (hors zone)",
       "statutDetail": "groupe Facebook « Airsoft Team Ouest Mayenne » relu le 09/12/2026 : bandeau d'activité inchangé — aucune publication aujourd'hui, aucune publication le mois dernier, aucun nouveau membre la semaine dernière ; groupe privé de 445 membres (contenu visible uniquement des membres) ; profil Instagram (88 abonnés) toujours l'autre canal (constaté le 23/10/2026) ; fiche RNA (net1901) re-vérifiée le 12/10/2026",
@@ -591,18 +620,12 @@
           "url": "https://assoce.fr/waldec/W442029485/BLACK-SCHTROUMPFS-COMPANY"
         }
       ],
-      "sources": [
-        "https://ia-asso.fr/associations/W442029485",
-        "https://assoce.fr/waldec/W442029485/BLACK-SCHTROUMPFS-COMPANY",
-        "https://www.facebook.com/p/BSC-Airsoft-61559407748565/",
-        "https://compte.journal-officiel.gouv.fr/pages/verification_pdf/?source=jo_associations&q=id:202400190864"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 27/04/2024 (W442029485)",
       "distance": "~1h30",
       "statutDetail": "page Facebook publique « BSC Airsoft » relue le 09/12/2026 (454 abonnés, description « jouant sur un terrain à Saffré et un terrain à Héric ») : post de tête créé le 04/12/2026 à 20h52 UTC (creation_time) — « Suite des photos faites par Cover Harry · Encore merci » (contenu photographique, pas une annonce de partie) ; le post du 20/11 (« Merci Viking pour cette photo!!! Une belle rencontre avec votre asso ! ») reste en dessous (appui de l'indice de session du 14/11, déroulement sans confirmation) ; la journée BSC + Licorne N.R.V du 12/12/2026 (partie caritative + collecte de jouets) reste validée côté Licorne (Discord relu le 11/12 : thread « 12 Décembre ✅ » avec 112 messages, rappel de réservation le matin même) ; billetterie HelloAsso « BSC journée caritative pour les Restos du Coeur » lue le 11/12/2026 (lien partagé dans le thread Licorne — JSON-LD HelloAsso : 12/12/2026 8h30-17h30, La Gautraie Saffré, 3 € adhérent BSC / 6 € extérieur, adhésion 2027 possible durant la journée, pas de SoldOut à la lecture) ; invitations/inscriptions via Discord",
       "frequence": "n.c.",
       "prochaines": "Calendrier des parties publié sur Facebook · confirmations sur le salon Discord « Partie BSC »",
-      "terrain": "Terrains privés — La Gautraie (situé affiché de la billetterie du 12/12) et hameau de Grand Lande, Saffré ; terrain à Héric",
       "events": [
         {
           "date": "2026-12-12",
@@ -610,7 +633,24 @@
           "note": "Journée spéciale partagée BSC + Licorne N.R.V : partie caritative + collecte de jouets pour les Restos du Cœur, 8h30-16h30 (annonce du 16-19/10/2026) ; billetterie HelloAsso « BSC journée caritative pour les Restos du Coeur » (lue le 11/12/2026 : ouverte, 8h30-17h30 affichés, lieu affiché La Gautraie à Saffré 44390, 3 € adhérent BSC / 6 € extérieur, adhésion 2027 possible sur place, pas de mention d'épuisement) ; rappel de réservation posté par Kota côté Licorne le 11/12 à 7h13 (thread Discord « 12 Décembre ✅ » relu le 11/12) ; annoncé le 16/10/2026 côté licorne (Discord) et le 19/10/2026 par MadDog (BSC)"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "La Gautraie (Saffré)",
+          "coords": {
+            "lat": 47.460192,
+            "lon": -1.5858
+          }
+        },
+        {
+          "nom": "Grand Lande (Saffré)",
+          "coords": null
+        },
+        {
+          "nom": "Terrain d'Héric",
+          "coords": null
+        }
+      ]
     },
     {
       "id": "breizh-commando-airsoft",
@@ -632,11 +672,7 @@
           "url": "https://www.facebook.com/groups/240278596007499/"
         }
       ],
-      "sources": [
-        "https://assoce.fr/waldec/W224002870/ASSOCIATION-BREIZH-COMMANDO-AIRSOFT",
-        "https://www.net1901.org/association/ASSOCIATION-BREIZH-COMMANDO-AIRSOFT,984242.html",
-        "https://www.facebook.com/groups/240278596007499/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 14/06/2011 (W224002870)",
       "distance": "~1h20",
       "statutDetail": "groupe Facebook public « Breizh Commando Airsoft » (55 membres) consulté connecté le 03/11/2026 : la publication la plus récente du mur est une question « Y'a t'il encore des parties organiser dans le 22 ? » à laquelle l'admin Maxime Faisant répond « Nous on n'est plus actifs, va voir du côté de la breizh skulls compagny » — fils daté « 11y » sur Facebook, soit ≈2015, et la section À propos du groupe vise le forum bca22.forumactif.fr, fermé (constaté le 23/10/2026) ; fiches assoce.fr (déclaration 14/06/2011, W224002870) et net1901 n°984242 consultées le 23/10/2026 ; dernière activité datée antérieure : présentation France-Airsoft (24 membres, 2012) ; aucune trace de partie depuis ≈2015",
@@ -657,16 +693,12 @@
           "url": "https://www.facebook.com/groups/1876047673358418/"
         }
       ],
-      "sources": [
-        "https://airsoft-xp-proxy.vercel.app/api/parties",
-        "https://www.facebook.com/groups/1876047673358418/"
-      ],
+      "sources": [],
       "type": "Équipe / organisateur de dominicales",
       "distance": "~1 h 10",
       "statutDetail": "groupe Facebook public relu le 09/12/2026 (110 membres) : onglet Événements « No upcoming events » — la dominicale du 22/11 reste basculée en événements passés (créée par Gregory Demay) ; en tête du mur, un partage FédéGN Airsoft récent « #LaMinuteInfo AIRSOFT : LE JEU S'ARRÊTE. LES CONSÉQUENCES RESTENT » (info fédérale, pas une annonce de partie) ; aucune dominicale suivante annoncée au relevé du 09/12 ; base Airsoft XP relue le 09/12 : la fiche « Dominicale BSO 56 » du 22/11/2026 reste LIVE (passée, non archivée ; déroulement confirmé par le RETEX admin du 23/11)",
       "frequence": "n.c.",
       "prochaines": "Via le groupe Facebook (inscriptions)",
-      "terrain": "Terrain de la Rackham (terrain de la Piscine) — lieu-dit La Ville-Rée, 56460 Sérent",
       "events": [
         {
           "date": "2026-11-22",
@@ -677,7 +709,17 @@
       "coords": {
         "lat": 47.8136,
         "lon": -2.5278
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de la Rackham (La Ville-Rée, Sérent)",
+          "coords": {
+            "lat": 47.8136,
+            "lon": -2.5278
+          },
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "bat-billio-airsoft-team",
@@ -695,17 +737,12 @@
           "url": "https://www.facebook.com/events/1181185954554589/"
         }
       ],
-      "sources": [
-        "https://www.facebook.com/groups/675394443485302/",
-        "https://www.facebook.com/events/1181185954554589/",
-        "https://airsoft-xp-proxy.vercel.app/api/parties"
-      ],
+      "sources": [],
       "type": "Asso (d'après leur description Facebook)",
       "distance": "~1 h 25",
       "statutDetail": "groupe Facebook public « B.A.T - Billio Airsoft team - » (508 membres) relu le 09/12/2026 : onglet Événements « No upcoming events » ; en tête du mur, le même partage FédéGN récent « #LaMinuteInfo AIRSOFT : LE JEU S'ARRÊTE. LES CONSÉQUENCES RESTENT » (info fédérale, pas une annonce de partie) ; aucune nouvelle partie affichée depuis la « dernière de l'année » du 08/11/2026 (jouée) ; l'AG « dimanche 29 novembre » listée à la page du groupe (1 invité) est passée — assemblée générale, pas une session de jeu, non comptée comme événement",
       "frequence": "n.c.",
       "prochaines": "Événements via le groupe Facebook",
-      "terrain": "Terrain forêt/CQB à Billio (rdv au cimetière de Billio, point GPS fourni à l'inscription)",
       "events": [
         {
           "date": "2026-11-08",
@@ -716,7 +753,17 @@
       "coords": {
         "lat": 47.856953,
         "lon": -2.662023
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de Billio",
+          "coords": {
+            "lat": 47.856953,
+            "lon": -2.662023
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "licornes-nrv",
@@ -734,19 +781,13 @@
           "url": "https://www.facebook.com/profile.php?id=61585223012987"
         }
       ],
-      "sources": [
-        "https://www.facebook.com/profile.php?id=61585223012987",
-        "https://linktr.ee/LicorneN.R.V",
-        "https://discord.com/channels/1439705927472119981/1439709449794228396",
-        "https://discord.com/channels/1439705927472119981/1440583331325542503",
-        "https://discord.com/channels/1439705927472119981/1441784944526491760"
-      ],
+      "sources": [],
       "type": "Asso 1901 · 13/12/2025 (W441007922)",
       "distance": "n.c. (asso itinérante sans siège publié)",
-      "statutDetail": "Discord « Licorne N.R.V » relu le 11/12/2026 (session navigateur persiste) : salon « annonces » inchangé — dernier message du 05/12/2026 à 14h10 « NOUVEAUTÉ LICORNES N.R.V. — LA CAISSE COMMUNAUTAIRE tout à 3 € » (caisse vestiaire emportée sur certaines parties, non une annonce de partie) ; le message présidentiel du 28/11 (vidéo-cadeau de fin d'année) et le lancement du calendrier de l'Avent du 01/12 restent en place ; forum « agenda-et-parties » relu le 11/12 : le thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » reste le plus récent et toujours validé (112 messages, réponses jusqu'au matin du 12/12-1) ; rappel de Kota le 11/12 à 7h13 : « Valider votre place en réservant » via deux liens HelloAsso partagés en début de semaine, dont la billetterie BSC « BSC journée caritative pour les Restos du Coeur » (lue le 11/12 : ouverte, 12/12 8h30-17h30, La Gautraie à Saffré, 3 € adhérent BSC / 6 €, adhésion 2027 possible sur place) ; un membre écrit le 10/12 « Était plein au dernier nouvelle » (dire de joueur, la billetterie restait ouverte) ; rappel de l'AG de l'asso samedi soir au Bar Le Pozay avec tenue de change (Kota, 10/12 19h04) ; aucune nouvelle date de partie après le 12/12 au relevé du 11/12 ; RETEX du 08/11 (Family44, Carquefou) inchangé ; asso déclarée le 13/12/2025 (RNA W441007922, page FB consultée le 04/11)",
+      "statutDetail": "Discord « Licorne N.R.V » relu le 11/12/2026 (session navigateur persiste) : salon « annonces » inchangé — dernier message du 05/12/2026 à 14h10 « NOUVEAUTÉ LICORNES N.R.V. — LA CAISSE COMMUNAUTAIRE tout à 3 € » (caisse vestiaire emportée sur certaines parties, non une annonce de partie) ; le message présidentiel du 28/11 (vidéo-cadeau de fin d'année) et le lancement du calendrier de l'Avent du 01/12 restent en place ; forum « agenda-et-parties » relu le 11/12 : le thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » reste le plus récent et toujours validé (112 messages, réponses jusqu'au matin du 12/12-1) ; rappel de Kota le 11/12 à 7h13 : « Valider votre place en réservant » via deux liens HelloAsso partagés en début de semaine, dont la billetterie BSC « BSC journée caritative pour les Restos du Coeur » (lue le 11/12 : ouverte, 12/12 8h30-17h30, La Gautraie à Saffré, 3 € adhérent BSC / 6 €, adhésion 2027 possible sur place) ; un membre écrit le 10/12 « Était plein au dernier nouvelle » (dire de joueur, la billetterie restait ouverte) ; rappel de l'AG de l'asso samedi soir au Bar Le Pozay avec tenue de change (Kota, 10/12 19h04) ; aucune nouvelle date de partie après le 12/12 au relevé du 11/12 ; RETEX du 08/11 (Family44, Carquefou) inchangé ; asso déclarée le 13/12/2025 (RNA W441007922, page FB consultée le 04/11) || AG annuelle du 12/12/2026 relevée le 13/12/2026 au Discord : mot du Président Fanou posté à 12h28 dans « annonces » — « l'objectif était de tenter de trouver un terrain afin d'avoir enfin un vrai pied-à-terre… et bonne nouvelle : c'est chose faite, nous avons notre terrain » ; PDF « Compte Rendu AG Annuelle — Licorne Nrv » (3 pages, posté le 13/12 à 12h25 dans le salon vie-associative de l'AG, lisible via lecteur externe) : le terrain et ses « modalités de location » sont évoqués, « les informations détaillées sont à suivre » — LIEU NON PUBLIÉ ; terrain cherché depuis l'annonce du 20/06/2026 : « Secteur 44, Nord de Nantes vers Nozay (pour le moment on cherche dans les 30 min max) » ; AG + 1er anniversaire tenus au Bar Pozay, 12 Route de Nantes, 44170 Nozay (annonce du 10/09/2026) ; bureau élargi à Hugo « Meka », modérateur Emeric (Darkex), 12 adhérents (plafond volontaire de 15), assurance MAIF 190 € ; la journée caritative du 12/12 à La Gautraie est confirmée par le RETEX posté dans « annonces » le 13/12 à 00h35 ; page FB relue le 13/12 (128 abonnés) : aucun post sur le terrain.",
       "frequence": "n.c.",
       "prochaines": "Salon Discord « annonces » et forum « agenda-et-parties » de l'asso (parties à venir affichées barrées « ✅ »)",
-      "terrain": "n.c. (sans terrain fixe, déplacements chez des terrains partenaires)",
+      "terrain": "Terrain annoncé à l'AG du 12/12/2026 (« nous avons notre terrain », location évoquée) — lieu et modalités non publiés ; zone connue : nord de Nantes, secteur Nozay (44)",
       "events": [
         {
           "date": "2026-01-11",
@@ -833,19 +874,12 @@
           "url": "https://assoce.fr/waldec/W142002276/ASSOCIATION-CAEN-AIRSOFT-TEAM"
         }
       ],
-      "sources": [
-        "https://www.helloasso.com/associations/caen-airsoft-team",
-        "https://caenairsoftteam.e-monsite.com/",
-        "https://assoce.fr/waldec/W142002276/ASSOCIATION-CAEN-AIRSOFT-TEAM",
-        "https://spawnforge.fr/terrains/departement/14-calvados",
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · créée 11/10/2006 (W142002276, SIRET 847 646 429 00021)",
       "distance": "~20–25 min de Caen",
       "statutDetail": "re-vérifié le 11/12/2026 via le tracker places-airsoft (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») : une billetterie listée — « CAT - Partie RP du 13 Décembre 2026 » (dimanche 13/12) — badges « Places restantes Civil 0 / Camo 0 » (ÉPUISÉE des deux côtés, inchangée depuis le relevé du 09/12) ; la billetterie « Partie publique du 6 Décembre » n'apparaît plus après sa date (déroulement non confirmable) ; terrain CQB « The Store » (Ouézy) toujours annoncé",
       "frequence": "n.c.",
       "prochaines": "Via HelloAsso (billetteries)",
-      "terrain": "CQB en bâtiment fortifié (« The Store ») · 72 places",
       "events": [
         {
           "date": "2026-10-18",
@@ -881,7 +915,17 @@
       "coords": {
         "lat": 49.0795,
         "lon": -0.1007
-      }
+      },
+      "terrains": [
+        {
+          "nom": "The Store (bâtiment fortifié, Ouézy)",
+          "coords": {
+            "lat": 49.0795,
+            "lon": -0.1007
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "airsoft-zone-clecy",
@@ -899,17 +943,12 @@
           "url": "https://www.airsoft.fr/map"
         }
       ],
-      "sources": [
-        "https://www.facebook.com/Airsoft.Zone.14",
-        "https://www.airsoft.fr/map",
-        "https://tacticalairsquadron.e-monsite.com/pages/terrains-chez-les-copains/airsoft-zone-.html"
-      ],
+      "sources": [],
       "type": "Entreprise (EIRL) · terrain commercial",
       "distance": "~35 min de Caen",
       "statutDetail": "page Facebook « Airsoft Zone » relue le 09/12/2026 (2 000 abonnés, La Basse Bigne Clécy, 07 81 33 68 58, 98 % de recommandations) : post en tête de mur daté dimanche 06/12/2026 à 22h41 = album photos (~45 fichiers : « May be an image of campsite, 45 remaining items ») + commentaire du joueur Florian Marineche (« Merci pour l'accueil avec le sourire comme d'habitude ») et réponse de la page le 07/12 à 8h45 → la dominicale du 06/12 (première des adieux) a été JOUÉE ; onglet Événements relu le 09/12 : 4 dominicales d'adieux restantes — « Airsoft Zone Clécy » le 03/01/2027, « Airsoft Zone bientôt la fin » le 24/01/2027, « Airsoft Zone l'Avant Dernière » le 07/02/2027 et « Airsoft Zone The Last Dance » le 28/02/2027 ; après le post « C'EST LA FIN DE L'AVENTURE » du 22/11/2026 (terrain « à nous jusqu'au 1er Mars 2027 », mise en vente, activité cessant à la vente ou au 01/03/2027 au plus tard) — calendrier d'adieux cohérent ; le terrain n'est plus accessible que sur parties organisées (post épinglé)",
       "frequence": "week-ends + sur réservation",
       "prochaines": "Dernières parties avant fermeture — cinq dates listées à l'onglet événements Facebook (calendrier d'adieux)",
-      "terrain": "CQB extérieur familial (Suisse Normande)",
       "events": [
         {
           "date": "2026-12-06",
@@ -940,7 +979,17 @@
       "coords": {
         "lat": 48.9079,
         "lon": -0.4931
-      }
+      },
+      "terrains": [
+        {
+          "nom": "La Basse Bigne (Clécy)",
+          "coords": {
+            "lat": 48.9079,
+            "lon": -0.4931
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "tag14-vire",
@@ -962,13 +1011,7 @@
           "url": "https://www.facebook.com/p/Association-Tactical-airsoft-group-14-100083713411623/"
         }
       ],
-      "sources": [
-        "https://assoce.fr/waldec/W144004478/ASSOCIATION-TACTICAL-AIRSOFT-GROUP-14",
-        "https://annuaire-entreprises.data.gouv.fr/entreprise/909757288",
-        "https://gesad.ffairsoft.org/team/listing/directory",
-        "https://www.helloasso.com/associations/association-tactical-airsoft-group-14",
-        "https://www.facebook.com/p/Association-Tactical-airsoft-group-14-100083713411623/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · créée 26/09/2019 (W144004478, SIRET 909757288) · 10 membres · assurance FFA",
       "distance": "~1h–1h05 de Caen",
       "statutDetail": "page Facebook « Association Tactical airsoft group 14 » relue le 09/12/2026 (35 abonnés, bureau.tag14@gmail.com, Tinchebray-Bocage) : le post de tête reste la création d'événement « Partie d'airsoft du 21 septembre 2025 » (Tinchebray-Bocage, 1 personne inscrite, créée le 07/09/2025) ; aucune publication postérieure au 20/09/2025 ; page HelloAsso sans action en cours (re-vérifiée le 03/11/2026) ; annuaire FFA re-vérifié le 12/10/2026 ; aucune date de partie publique récente",
@@ -997,17 +1040,12 @@
           "url": "https://assoce.fr/waldec/W612002807/TACTICAL-AIR-SQUADRON"
         }
       ],
-      "sources": [
-        "https://assoce.fr/waldec/W612002807/TACTICAL-AIR-SQUADRON",
-        "https://airsoft-xp-proxy.vercel.app/api/parties",
-        "https://tacticalairsquadron.e-monsite.com/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · créée 23/11/2015 (W612002807) · ~15 actifs",
       "distance": "~45 min–1h15 de Caen",
       "statutDetail": "base Airsoft XP re-lue le 02/12/2026 : la fiche « Domini OP Conquête » du 29/11/2026 à Putanges-le-Lac (15 €, 40 joueurs, publiée le 08/10/2026) est passée et reste LIVE non archivée (déroulement non confirmable) ; l'« OP Halloween » du 14/11 à Flers et la dominicale « C'est reparti ! » du 18/10 à Le Breuil/Caligny restent non archivées ; aucune fiche XP ultérieure de l'asso n'apparaît dans la base à venir au relevé du 02/12 ; la liste publique du site ne les affiche plus ; page Facebook derrière l'authentification ; site officiel e-monsite en ligne",
       "frequence": "tous les 15 jours le dimanche + OP",
       "prochaines": "Via leur page Facebook",
-      "terrain": "Bois aménagé (tranchées, miradors, caravane) à Caligny · sites partenaires Orne",
       "prix": {
         "montant": 10.0,
         "unite": "partie",
@@ -1030,7 +1068,14 @@
           "note": "OP Conquête avec Énergie Paintball — 40 joueurs, 15 € (fiche XP publiée le 08/10/2026) — passée au relevé du 02/12/2026 : fiche toujours non archivée — déroulement non confirmable"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Bois aménagé de Caligny (Le Breuil)",
+          "coords": null,
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "72eme-tac",
@@ -1052,19 +1097,12 @@
           "url": "https://assoce.fr/waldec/W721001003/72-EME-TAC--TROUPE-AIRSOFT-CERANAISE-"
         }
       ],
-      "sources": [
-        "https://assoce.fr/waldec/W721001003/72-EME-TAC--TROUPE-AIRSOFT-CERANAISE-",
-        "https://www.helloasso.com/associations/72eme-tac",
-        "https://www.airsoft-xp.com/parties/partie-72eme-tac",
-        "https://repertoiredesassociations.fr/france/pays-de-la-loire/sarthe/cerans-foulletourte/72-eme-tac--troupe-airsoft-ceranaise/w721001003.html",
-        "https://www.facebook.com/groups/867132416778498/events/"
-      ],
+      "sources": [],
       "type": "Asso 1901 · créée 03/08/2012 (W721001003, SIRET 85215809600019) · 28 actifs · affiliée FédéraGN/MDF",
       "distance": "~2h de Caen",
       "statutDetail": "onglet « Événements » du groupe Facebook public « 72ème TAC Officiel » (1,5 K membres) re-consulté le 09/12/2026 : À VENIR — « Partie Dimanche 13 Décembre 2026 » (7h30 UTC = 8h30 heure de Paris) et « Partie Dimanche 27 Décembre 2026 » (créées/partagées par Antoine Biasucci) — inchangées depuis le relevé du 02/12 ; la dominicale du 29/11/2026 reste en « Past events » (l'onglet ne confirme pas le déroulement) ; page HelloAsso sans billetterie en cours (re-vérifiée le 03/11/2026) ; fiche association à jour (28 membres actifs, terrain privé de Cérans-Foulletourte, partie découverte 5 €, cotisation 25 €)",
       "frequence": "~1 dimanche + ~1 samedi/mois",
       "prochaines": "Via leur groupe Facebook / formulaire d'inscription",
-      "terrain": "Terrain privé 7 ha : forêt + constructions bois à étages (mixte)",
       "prix": {
         "montant": 5.0,
         "unite": "partie",
@@ -1110,7 +1148,17 @@
       "coords": {
         "lat": 47.825,
         "lon": 0.0938
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain privé 7 ha (Cérans-Foulletourte)",
+          "coords": {
+            "lat": 47.825,
+            "lon": 0.0938
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "fma-vaas",
@@ -1128,16 +1176,12 @@
           "url": "https://www.facebook.com/groups/1243156936038864"
         }
       ],
-      "sources": [
-        "https://spawnforge.fr/terrains/fma-full-metal-airsoft-vaas/",
-        "https://airsoft-xp-proxy.vercel.app/api/parties"
-      ],
+      "sources": [],
       "type": "Association",
       "distance": "~2h15 de Caen",
       "statutDetail": "groupe Facebook officiel privé « Full Métal Airsoft FMA » relu le 09/12/2026 (98 membres) : bandeau d'activité « aucune publication aujourd'hui · 1 publication le mois dernier · aucun nouveau membre la semaine dernière » (1 post le mois dernier, contenu inaccessible hors membres) ; base Airsoft XP relue le 09/12 : la fiche de la dominicale FMA du 15/11/2026 au terrain La Butte aux Loups (20 places, 5 €, publiée le 06/11) est passée et toujours non archivée ; aucune fiche XP à venir au relevé du 09/12 (dominicale hebdomadaire annoncée via SpawnForge et le groupe privé) ; fiche SpawnForge toujours en ligne (publiée le 06/07/2026 : dominicales à 5 €, limite stricte 2 J)",
       "frequence": "Dominicale hebdomadaire annoncée (SpawnForge)",
       "prochaines": "Via leur groupe Facebook et les fiches Airsoft XP",
-      "terrain": "Forêt « La Butte aux Loups » · 2 J, freeze sous 5 m < 1 J · location 15 €",
       "prix": {
         "montant": 5.0,
         "unite": "partie",
@@ -1163,7 +1207,17 @@
       "coords": {
         "lat": 47.6945,
         "lon": 0.3176
-      }
+      },
+      "terrains": [
+        {
+          "nom": "La Butte aux Loups (Vaas)",
+          "coords": {
+            "lat": 47.6945,
+            "lon": 0.3176
+          },
+          "milieu": "foret"
+        }
+      ]
     }
   ],
   "nanterre": [
@@ -1187,14 +1241,11 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Société organisatrice (2 sites)",
       "distance": "~40–50 min",
       "statutDetail": "tracker places-airsoft relus les 10/12 (19h11 et 20h11) et le 11/12 (18h11) : la section « AMA France Dominicales » est DE RETOUR EN LIGNE après la panne Monetico — les 3 billetteries (« Mercurow Real Cap » 13/12, « La Tanière » 20/12, « Souffle du Dragon » 20/03) sont listées mais SANS badge de restantes (Monetico ne fournit toujours pas les chiffres au scraper) ; la partie du 06/12 (GBBR/SPRING/AEP) est passée sans RETEX public repéré — déroulement non confirmé ; POST FB « AMA France Airsoft » du 10/12/2026 à 21h09 FR (creation_time) : « la partie de dimanche (inscriptions exceptionnelles par mail + via la plateforme) est complète » → la Real Cap de Noël du 13/12 est COMPLÈTE (commentaires : « pas eu le temps de prendre ma place ») ; base XP relue le 11/12 : fiches re-publiées le 09/12 live — « Mercurow Real Cap de Noël » 13/12 (slug ré-émis « mercurow-real-cap-halloween-01-11-2026 », lire match-date), « La Tanière de Noël » 20/12 et « Souffle du Dragon » 20/03 (PAF 80 €) ; parties des 25/10, 01/11, 15/11, 22/11 et 29/11 passées ; site officiel en ligne (constat du 14/10)",
       "frequence": "~3–4 évts/mois",
-      "terrain": "2 sites : Mercurow (vallée de la Seine) / La Tanière (forêt du Vexin)",
       "events": [
         {
           "date": "2026-10-11",
@@ -1255,7 +1306,18 @@
       "coords": {
         "lat": 49.0256,
         "lon": 1.9067
-      }
+      },
+      "terrains": [
+        {
+          "nom": "La Tanière (Lainville-en-Vexin)",
+          "coords": null,
+          "milieu": "foret"
+        },
+        {
+          "nom": "Mercurow (Meulan-en-Yvelines)",
+          "coords": null
+        }
+      ]
     },
     {
       "id": "delta-airsoft-95",
@@ -1277,15 +1339,11 @@
           "url": "https://spawnforge.fr/terrains/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/",
-        "https://spawnforge.fr/terrains/"
-      ],
+      "sources": [],
       "type": "Orga + terrain",
       "distance": "~50–60 min",
       "statutDetail": "re-vérifié le 09/12/2026 : base Airsoft XP relue — Fiche « OP Star Wars 2027 » de Delta airsoft 95 le 08/05/2027 à Laigneville (60), 50 €, LIVE (fiche inchangée depuis le relevé du 18/11) ; tracker places-airsoft du jour : aucune section Delta (aucune billetterie à venir listée) ; « SILO 2.0 » du 31/10 et « SILO 3.0 » du 11/10 restent attestées (relevés du 23/10/2026) ; page Facebook « Delta Airsoft 95 | Bruyères-sur-Oise » en ligne (consultée le 14/10/2026)",
       "frequence": "~2/mois",
-      "terrain": "Catacombes de Laigneville (60) — CQB souterrain",
       "events": [
         {
           "date": "2026-10-11",
@@ -1306,7 +1364,14 @@
       "coords": {
         "lat": 49.1444,
         "lon": 2.3831
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Catacombes de Laigneville",
+          "coords": null,
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "alpha-unit-aincourt",
@@ -1320,14 +1385,11 @@
           "url": "https://spawnforge.fr/terrains/"
         }
       ],
-      "sources": [
-        "https://spawnforge.fr/terrains/"
-      ],
+      "sources": [],
       "type": "Orga sur site privé",
       "distance": "~45–50 min",
       "statutDetail": "re-vérifié le 11/12/2026 : la session du 06/12 est PASSÉE — billetterie sortie du tracker (relevés 18/11→05/12→11/12) et fiche XP « Airsoft Sanatorium » retirée/archivée de la base — déroulement non confirmé, mais aucun signe d'annulation (≈17 inscriptions au relevé du 05/12, session restée ouverte) ; NOËL AIRSOFT SANATORIUM 20/12 : fiche XP « Noël Airsoft Sanatorium » publiée le 09/12 (live) et relevé tracker du 11/12 à 18h11 : 51 civile + 60 camo restantes ; les fiches XP passées de l'orga (13/09, 11/10, 31/10) sont désormais archivées ; 2 sites bâtis (voir terrain : Sanatorium 13 ha / Le Silo Mouy 7 000 m², échelles de puissance différentes) — aucun jeu en forêt ; annuaire SpawnForge en ligne (constat du 14/10)",
       "frequence": "~1+/mois",
-      "terrain": "Sanatorium d'Aincourt — 13 ha, bâti désaffecté, très immersif",
       "events": [
         {
           "date": "2026-09-13",
@@ -1368,7 +1430,22 @@
       "coords": {
         "lat": 49.0736,
         "lon": 1.7639
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Sanatorium d'Aincourt",
+          "coords": {
+            "lat": 49.0736,
+            "lon": 1.7639
+          },
+          "milieu": "cqb"
+        },
+        {
+          "nom": "Le Silo (Mouy, 60)",
+          "coords": null,
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "max2joules",
@@ -1382,14 +1459,11 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Équipe / organisateur",
       "distance": "n.c.",
       "statutDetail": "re-vérifié le 11/12/2026 : tracker places-airsoft (étiquette du jour « Vendredi 11 Décembre 2026 - 11h11 ») — section « Max2Joules » (5 lignes, chaque ligne avec son badge) : « Max2joules - - » (sans date, badge vide), samedis « m2j » du 05/12 (passée, encore listée, 11 restantes) et du 19/12 (27 restantes), dimanches « sob » du 13/12 (0 restante — billetterie COMPLÈTE au relevé du 11/12 ; 1 restante au relevé du 09/12) et du 10/01/2027 (37 restantes) ; section « Fanfan » : « partie fun max2joules » du 12/12 à Sainte-Mesme — badges « Civil 0 / Camo 0 » (complète des deux côtés) ; base Airsoft XP relue le 11/12 : fiche M2J du 21/11 toujours LIVE non archivée + fiche FOA « Partie Max2joules » du 12/12 (partie-max2joules-5, 18 €, publiée le 02/12) toujours LIVE — partie privée sur le terrain, orga extérieure",
       "frequence": "~2–3/mois",
-      "terrain": "n.c.",
       "events": [
         {
           "date": "2026-10-10",
@@ -1457,7 +1531,13 @@
           "note": "Dimanche, libellé « sob » — billetterie listée aux trackers des 25/11, 02/12, 09/12 et 11/12/2026 (37 places restantes, inchangées)"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Terrain de Sainte-Mesme",
+          "coords": null
+        }
+      ]
     },
     {
       "id": "tat",
@@ -1471,14 +1551,11 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Équipe / organisateur",
       "distance": "n.c.",
       "statutDetail": "re-vérifié le 11/12/2026 : base Airsoft XP relue — les fiches « TAT 91 » qui étaient absentes au relevé du 09/12 (fluctuation d'affichage documentée) sont DE NOUVEAU LIVE : « tat-91-saint-maurice-2 » du dimanche 13/12/2026 (PAF 10 €, Saint-Maurice-Montcouronne), « tat-91-saint-maurice » du 29/11 (passée, non archivée) et « dominicale-tat-01-11-2026 » du 15/11 (passée, non archivée) ; déroulements du 15/11 et du 29/11 toujours non confirmables ; tracker places-airsoft du jour (étiquette du 11/12) : toujours « Rien trouvé pour la TAT » (billetteries absentes)",
       "frequence": "bimensuel (dimanches en alternance)",
-      "terrain": "n.c.",
       "events": [
         {
           "date": "2026-10-18",
@@ -1506,7 +1583,13 @@
           "note": "Dominicale TAT 91 — 10 €, 50 joueurs — fiche XP « tat-91-saint-maurice-2 » (re-publiée le 13/11/2026, PAF 10 €) : LIVE aux relevés des 02/12 et 04/12, absente du relevé du 09/12, DE NOUVEAU LIVE au relevé du 11/12/2026 (fluctuation d'affichage documentée) ; billetterie absente des trackers relus les 02/12, 09/12 et 11/12"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Terrain de Saint-Maurice-Montcouronne",
+          "coords": null
+        }
+      ]
     },
     {
       "id": "bratva",
@@ -1520,9 +1603,7 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Équipe",
       "distance": "n.c.",
       "statutDetail": "tracker places-airsoft re-consulté le 09/12/2026 (étiquette du jour) : « Rien trouvé pour Bratva » — aucune nouvelle date listée ; la partie du 11/10/2026 reste la dernière preuve d'activité datée",
@@ -1549,14 +1630,11 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Équipe",
       "distance": "n.c.",
       "statutDetail": "re-vérifié le 09/12/2026 : fiche Airsoft XP « Opération Bris de Glace » du dimanche 17/01/2027 à NewCastle (8h30-17h00, 20 €, La Genevraye (77), 4 Rue de la Ferme, publiée le 19/11/2026) LIVE au relevé XP du jour et billetterie correspondante listée au tracker places-airsoft du jour (« Partie d'Airsoft sur NewCastle - Partie du 17/01/2027 ») avec badges « Places restantes Civil 59 / Camo 64 » (remplissage relevé le 09/12) ; la fiche « Opération : Le Dernier Rempart » du 15/11/2026 avait disparu de la base et sa billetterie restait absente du tracker (déroulement non confirmable, relevé du 27/11)",
       "frequence": "~1/mois",
-      "terrain": "NewCastle — ancienne dynamiterie de La Genevraye (77) : forêt + bâtiments fortifiés",
       "events": [
         {
           "date": "2026-10-11",
@@ -1582,7 +1660,17 @@
       "coords": {
         "lat": 48.314639,
         "lon": 2.768
-      }
+      },
+      "terrains": [
+        {
+          "nom": "NewCastle (dynamiterie de La Genevraye)",
+          "coords": {
+            "lat": 48.314639,
+            "lon": 2.768
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "afba",
@@ -1596,14 +1684,11 @@
           "url": "https://places-airsoft.github.io/"
         }
       ],
-      "sources": [
-        "https://places-airsoft.github.io/"
-      ],
+      "sources": [],
       "type": "Asso",
       "distance": "n.c.",
       "statutDetail": "re-vérifié le 09/12/2026 : le tracker places-airsoft du jour (étiquette « Mercredi 09 Décembre 2026 - 11h11 ») affiche « Rien trouvé pour AFBA » — aucune billetterie listée ; la fiche Airsoft XP « Dominicale AFBA » du 29/11 reste LIVE (passée, non archivée, relue le 09/12 — déroulement non confirmable) ; aucune dominicale suivante ni au tracker ni dans la base XP au relevé du 09/12",
       "frequence": "~1/mois",
-      "terrain": "n.c.",
       "events": [
         {
           "date": "2026-10-18",
@@ -1626,7 +1711,14 @@
           "note": "Dominicale — 9h30 → 17h00, PAF 15 €, terrain mixte forêt/structures EM Floresta (rue du Bois Rouge, Saint-Sauveur-sur-École) — passée au relevé du 02/12/2026 : billetterie plus listée au tracker (après la date) et fiche XP « dominicale-afba-j7hel » (publiée le 25/11) toujours non archivée — déroulement non confirmable"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Terrain EM Floresta (Saint-Sauveur-sur-École)",
+          "coords": null,
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "r-soft78",
@@ -1648,19 +1740,12 @@
           "url": "https://spawnforge.fr/terrains/r-soft78-guernes/"
         }
       ],
-      "sources": [
-        "https://spawnforge.fr/terrains/",
-        "https://spawnforge.fr/terrains/r-soft78-guernes/",
-        "https://www.helloasso.com/associations/r-soft78",
-        "https://www.facebook.com/Rsoft78/",
-        "https://www.helloasso.com/associations/r-soft78/evenements/partie-du-29-11-2026"
-      ],
+      "sources": [],
       "type": "Club / asso",
       "distance": "~40–45 min",
       "statutDetail": "page Facebook « R-soft78 » relu connecté le 02/12/2026 (196 abonnés, « Association d'air soft de Guernes (78) ») : le post le plus récent visible au mur reste le partage « C'est une dinguerie · Monsieur Sapiens » du 23/11/2026 à 16h45 UTC (creation_time) ; aucun RETEX de la partie du 29/11 au mur au relevé du 02/12 ; la billetterie HelloAsso « Partie du 29/11/2026 - r-soft78 » (SSR + JSON-LD, lue le 25/11 : availability « SoldOut », tarifs 0 à 8 €, description inchangée : scénarios en forêt, HPA non autorisé, 18 ans minimum) reste la preuve d'organisation ; fiche terrain SpawnForge toujours en ligne (publiée le 02/05/2026, terrain boisé de 4 ha, re-vérifiée le 03/11) ; adhésion annuelle ouverte sur HelloAsso (65 €, du 02/03/2026 au 28/02/2027, consultée le 12/10)",
       "frequence": "n.c.",
       "prochaines": "Billetteries via HelloAsso (annonces sur leur page Facebook)",
-      "terrain": "Terrain boisé de 4 ha (airsoft et Nerf pour mineurs — fiche SpawnForge)",
       "events": [
         {
           "date": "2026-09-20",
@@ -1676,7 +1761,17 @@
       "coords": {
         "lat": 49.0283,
         "lon": 1.7644
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain boisé de Guernes",
+          "coords": {
+            "lat": 49.0283,
+            "lon": 1.7644
+          },
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "rush-airsoft-75",
@@ -1694,21 +1789,26 @@
           "url": "https://spawnforge.fr/terrains/rush-airsoft-75-flins/"
         }
       ],
-      "sources": [
-        "https://www.airsoft75.com/index.html",
-        "https://spawnforge.fr/terrains/",
-        "https://spawnforge.fr/terrains/rush-airsoft-75-flins/"
-      ],
+      "sources": [],
       "type": "Terrain commercial d'airsoft",
       "distance": "~35–40 min",
       "statutDetail": "site officiel airsoft75.com en ligne (HTTP 200 re-vérifié le 09/12/2026 : numéro 06 46 05 84 03 toujours affiché en en-tête « Réservation ») ; détail inchangé depuis le re-check du 03/11/2026 : réservations par téléphone, packs « journée fun » (12-70 ans), anniversaires enfants (12-15) et (16-70+), journée famille, journées sociétés et écoles, +30 hectares de zones de jeux ; fiche SpawnForge dédiée toujours en ligne (modifiée le 07/09/2026 : terrain de plus de 30 ha à Flins-sur-Seine, re-vérifiée le 23/10/2026)",
       "frequence": "n.c.",
       "prochaines": "Sessions sur réservation via le site officiel",
-      "terrain": "Plus de 30 ha outdoor, zones thématiques et village (fiche SpawnForge)",
       "coords": {
         "lat": 48.9836,
         "lon": 1.8794
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Terrain de Flins-sur-Seine",
+          "coords": {
+            "lat": 48.9836,
+            "lon": 1.8794
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "wild-trigger-new-agency",
@@ -1726,16 +1826,12 @@
           "url": "https://www.dtg-airsoft.com/terrain-airsoft-new-agency-wild-trigger-games-nanterre"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://www.dtg-airsoft.com/terrain-airsoft-new-agency-wild-trigger-games-nanterre"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~30–40 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : AUCUNE session « N.A » (New Agency) dans la base — les sessions relevées le 18/11 (12/12, 19/12 et 26/12/2026) restent retirées avant leur date (dépublication : annulation ou privatisation — une session complète resterait listée d'après la règle constatée le 05/12 ; à confirmer) ; la session du 05/12 relevée le 03/11 est restée absente ; fiche DTG New Agency (Nanterre, CQB bureaux 240 places) toujours en ligne (constat du 14/10/2026)",
       "frequence": "n.c.",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "New Agency - CQB (immeuble de bureaux, parking souterrain, 240 places)",
       "events": [
         {
           "date": "2026-12-05",
@@ -1761,7 +1857,17 @@
       "coords": {
         "lat": 48.8887,
         "lon": 2.2092
-      }
+      },
+      "terrains": [
+        {
+          "nom": "New Agency (Nanterre)",
+          "coords": {
+            "lat": 48.8887,
+            "lon": 2.2092
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "trigger-games-office-guyancourt",
@@ -1779,20 +1885,26 @@
           "url": "https://www.dtg-airsoft.com/terrain-airsoft-new-office-wild-trigger-games-guyancourt"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://www.dtg-airsoft.com/terrain-airsoft-new-office-wild-trigger-games-guyancourt"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~40–50 min",
       "statutDetail": "Calendrier Trigger Games relu le 25/11/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : toujours aucune session « Office » dans le calendrier (sites listés : Home, Firm, Editor, North, Domus, INOX, N.A, Glass, privatisations) ; dernier relevé détaillé du 14/10/2026 ne listait pas de session Office pour octobre–décembre 2026",
       "frequence": "n.c.",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "Office - CQB (4 étages, parkings)",
       "coords": {
         "lat": 48.7758,
         "lon": 2.0928
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Office (Guyancourt)",
+          "coords": {
+            "lat": 48.7758,
+            "lon": 2.0928
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "trigger-games-home-rueil-malmaison",
@@ -1810,16 +1922,12 @@
           "url": "https://www.dtg-airsoft.com/terrain-airsoft-sweet-home-wild-trigger-games-rueil-malmaison"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://www.dtg-airsoft.com/terrain-airsoft-sweet-home-wild-trigger-games-rueil-malmaison"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~30–40 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : sessions Home à venir — 12/12 (home-37), 13/12, 26/12 (home-38) et 27/12/2026 (inchangées depuis le relevé du 25/11) ; les sessions des 28/11 et 29/11 sont passées (encore listées au calendrier relu le 09/12 — déroulement non confirmable) ; les sessions du 06/12 et du 20/12 relevées le 18/11 restent retirées avant leur date (dépublication : annulation ou privatisation, à confirmer) ; fiche DTG Home (Rueil-Malmaison) toujours en ligne (constat du 14/10/2026)",
       "frequence": "n.c.",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "Home - Ultra CQB",
       "events": [
         {
           "date": "2026-10-04",
@@ -1920,7 +2028,17 @@
       "coords": {
         "lat": 48.876,
         "lon": 2.196
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Home (Rueil-Malmaison)",
+          "coords": {
+            "lat": 48.876,
+            "lon": 2.196
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "trigger-games-center-buc",
@@ -1938,16 +2056,12 @@
           "url": "https://www.dtg-airsoft.com/terrain-airsoft-enduring-center-wild-trigger-games-buc/"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://www.dtg-airsoft.com/terrain-airsoft-enduring-center-wild-trigger-games-buc/"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~45–55 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : PLUS aucune session « Center » dans la base (depuis le relevé du 25/11) — la session du 13/12/2026 relevée le 18/11 reste retirée avant sa date (dépublication : annulation ou privatisation, à confirmer — une session complète resterait listée) ; la session du 15/11 relevée le 11/11 reste non listée (déroulement non confirmable) ; la session du 11/10/2026 au fort de Buc est passée",
       "frequence": "~1 dim./mois",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "Center (ex Enduring) - ancien fort militaire 14 ha, CQB & forêt, 60 places",
       "events": [
         {
           "date": "2026-10-11",
@@ -1968,7 +2082,17 @@
       "coords": {
         "lat": 48.7693,
         "lon": 2.1127
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Center (fort de Buc)",
+          "coords": {
+            "lat": 48.7693,
+            "lon": 2.1127
+          },
+          "milieu": "mixte"
+        }
+      ]
     },
     {
       "id": "trigger-games-editor-corbeil",
@@ -1986,16 +2110,12 @@
           "url": "https://www.dtg-airsoft.com/terrain-airsoft-editor-publisher-wild-trigger-games-corbeil-essonnes/"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://www.dtg-airsoft.com/terrain-airsoft-editor-publisher-wild-trigger-games-corbeil-essonnes/"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~50–60 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : session The Editor à venir — le 13/12/2026 (editor-4, confirmée en place) ; les sessions des 22/11 et passées restent listées au calendrier relu le 09/12 (déroulement non confirmable) ; la session du 08/11 est passée (marquée expirée au relevé du 18/11) ; mention boutique « avenue Creté, Corbeil-Essonnes » constatée le 14/10/2026",
       "frequence": "~1 dim./mois",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "The Editor (ex Publisher) - ancienne usine industrielle 5 ha, CQB urbex, 150 places",
       "events": [
         {
           "date": "2026-10-25",
@@ -2021,7 +2141,17 @@
       "coords": {
         "lat": 48.6138,
         "lon": 2.4818
-      }
+      },
+      "terrains": [
+        {
+          "nom": "The Editor (Corbeil-Essonnes)",
+          "coords": {
+            "lat": 48.6138,
+            "lon": 2.4818
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "trigger-games-palm-guyancourt",
@@ -2039,16 +2169,12 @@
           "url": "https://trigger-games.fr/produit/palm-4/"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://trigger-games.fr/produit/palm-4/"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~40–50 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : PLUS aucune session « Palm » dans la base (depuis le relevé du 25/11) — la session du 26/12/2026 relevée le 18/11 reste retirée avant sa date (dépublication : annulation ou privatisation, à confirmer) ; la session du 28/11 relevée le 14/10 restait déjà absente du calendrier ; fiche produit Palm en ligne (constat du 14/10/2026 : rue James Joule à Guyancourt, 40 places)",
       "frequence": "~1–2 sam./mois",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "Palm - Ultra CQB (bâtiment 1 ha, 4 étages + 2 niveaux de sous-sol, ex-hôtel), rue James Joule",
       "events": [
         {
           "date": "2026-12-26",
@@ -2059,7 +2185,17 @@
       "coords": {
         "lat": 48.7859,
         "lon": 2.0545
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Palm (Guyancourt)",
+          "coords": {
+            "lat": 48.7859,
+            "lon": 2.0545
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "trigger-games-firm-clamart",
@@ -2077,16 +2213,12 @@
           "url": "https://trigger-games.fr/produit/firm-23/"
         }
       ],
-      "sources": [
-        "https://trigger-games.fr/reservations",
-        "https://trigger-games.fr/produit/firm-23/"
-      ],
+      "sources": [],
       "type": "Terrain / organisateur",
       "distance": "~35–45 min",
       "statutDetail": "Calendrier Trigger Games relu le 09/12/2026 dans sa structure de données FooEvents (localObj, 127 fiches) : sessions Firm à venir — 19/12 (partie de jour) + 19/12 nocturne « Firm -NOCTURNE » (firm-nocturne-4) et 20/12/2026 (inchangées depuis le relevé du 25/11) ; les sessions des 05/12 et 06/12 sont désormais PASSÉES (fiches encore listées au calendrier relu le 09/12 — déroulement non confirmable) ; la nocturne du 14/11 reste absente du calendrier (dépublication : annulation ou privatisation, à confirmer) ; les sessions des 07-08/11 et 15/11 restent passées (marquées expirées le 18/11) ; fiche produit Firm en ligne (constat du 14/10/2026 : place de la division Leclerc, Clamart, 60 places)",
       "frequence": "~2–3 sam./mois (+ nocturnes)",
       "prochaines": "Voir calendrier / réservations sur Trigger Games",
-      "terrain": "Firm - CQB (immeuble de bureaux + parking souterrain multi-niveaux)",
       "events": [
         {
           "date": "2026-10-10",
@@ -2152,7 +2284,17 @@
       "coords": {
         "lat": 48.8015,
         "lon": 2.2598
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Firm (Clamart)",
+          "coords": {
+            "lat": 48.8015,
+            "lon": 2.2598
+          },
+          "milieu": "cqb"
+        }
+      ]
     },
     {
       "id": "gis27-airsoft",
@@ -2170,18 +2312,12 @@
           "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/799000369"
         }
       ],
-      "sources": [
-        "https://associationgis27.wixsite.com/association-gis-27",
-        "https://annuaire-entreprises.data.gouv.fr/entreprise/799000369",
-        "https://www.airsoft-xp.com/parties/nocturne-gis27",
-        "https://www.airsoft-xp.com/liste-des-parties"
-      ],
+      "sources": [],
       "type": "Asso 1901 · créée 28/01/2013 (W271001485, SIRET 799 000 369 00014)",
       "distance": "~1h–1h15",
       "statutDetail": "re-vérifié le 09/12/2026 : base Airsoft XP relue — la fiche « Dominicale GIS27 » du 29/11/2026 à Gisors (25 joueurs, PAF 10 € ; fiche « dominicale-gis27-16 » publiée le 25/11) est passée et reste LIVE non archivée (déroulement non confirmable) ; aucune fiche GIS27 supplémentaire au relevé du 09/12 (aucune dominicale postérieure à la base — la fréquence tous les 15 jours suggère une dominicale vers le 13/12 mais rien n'est jamais publié hors le site/réseaux : attendre une annonce avant d'enregistrer une date) ; les fiches passées du 18/10 (30 joueurs, 10 €) et de la « Soirée Halloween » nocturne du 31/10 restent non archivées ; site Wix re-vérifié HTTP 200 le 09/12 (« tous les 15 jours le dimanche »)",
       "frequence": "tous les 15 jours le dimanche",
       "prochaines": "Dominicales tous les 15 jours — dates via site / réseaux",
-      "terrain": "Forêt avec zone CQB (mixte)",
       "events": [
         {
           "date": "2026-10-04",
@@ -2207,7 +2343,17 @@
       "coords": {
         "lat": 49.2643,
         "lon": 1.7848
-      }
+      },
+      "terrains": [
+        {
+          "nom": "Forêt de Gisors (route de Paris)",
+          "coords": {
+            "lat": 49.2643,
+            "lon": 1.7848
+          },
+          "milieu": "mixte"
+        }
+      ]
     }
   ]
 }

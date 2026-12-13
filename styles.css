@@ -500,6 +500,43 @@ td.cell-nom a { font-weight: 600; }
    line under the distance value */
 .entry-row .ev-zone { display: block; margin-top: .1rem; }
 
+/* ---------- Terrain fields (the entry's `terrains` list) ---------- */
+/* Milieu pill: presentation atom of one terrain field (table cells, map
+   popups, facts grid) */
+.t-milieu {
+  display: inline-flex;
+  align-items: center;
+  padding: .05rem .5rem .05rem .4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  font-size: .72rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+/* Personal note stars: gold when filled, muted otherwise */
+.t-stars { color: var(--text-dim); white-space: nowrap; letter-spacing: .04em; }
+.t-stars .star.on { color: var(--orange); }
+/* Personal note line: muted block text; .clamp = single-line ellipsis of
+   the table cell (full text rides the title tooltip) */
+.t-note { display: block; margin-top: .15rem; color: var(--text-dim); font-size: .78rem; }
+.t-note.clamp {
+  max-width: 24ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Pills + stars, inline after a field's name (map popup field lines, facts
+   Terrain value) */
+.t-meta { display: inline-flex; align-items: center; gap: .3rem; vertical-align: middle; }
+/* Field name line of a field-scoped popup */
+.t-field { font-weight: 600; }
+/* Pills + stars on their own line (map popups, terrain cells) */
+.terrain-line { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; margin-top: .15rem; }
+/* Terrain cell of the unified table: the deep-link button, then the field
+   meta lines beneath */
+.terrain-cell { display: block; }
+
 /* ---------- Info modal (native <dialog>, home page) ---------- */
 /* Table-cell details (« Statut », « Prochaines parties »): same card panel
    language as the site (panel bg, border, radius, tokens). padding: 0 on the
