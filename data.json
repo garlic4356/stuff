@@ -101,7 +101,7 @@
         {
           "date": "2026-12-12",
           "lieu": "Combourg",
-          "note": "Partie PUBLIC 10h–17h — OUVERTE au relevé du 11/12 (titre sans suffixe ; l'ajout « Partie Complete » du 04/12 retiré par Uren après le désistement de Calem) : 21/22 = 18 membres + 3 ponctuels (Thismalarcher, bubulle, Darkrais) ; 1 place libre, liste d'attente vide ; Gimlifred numéroté (demande du 02/12 honorée) ; Darkrais pris depuis le 08/12 ; Fab a signalé venir « peut-être que le matin » ; sujet t=923 (26 messages, dernier le 08/12) ; terrain : Rackham team airsoft, La Ville-Rée (parking GPS dans CHECK LIST t=24)",
+          "note": "Partie PUBLIC 10h–17h — COMPLET 22/22 : 18 membres + 4 ponctuels (Thismalarcher, bubulle, Darkrais, JackO ajouté le 11/12 au soir après la réponse du forum de Meka à 20h26 : « oui pas de problème, viens plutôt pour 9h30 ») ; Bratac forfait le matin même (12/12, 8h16) — déroulement sans RETEX repéré au relevé de l'après-midi du 13/12 ; PAF 5 € ponctuel / cotisation 25 € membres ; sujet t=923 relu en entier (3 pages) le 13/12 ; parking GPS du site de Combourg dans CHECK LIST t=24 (lien court résolu : épingle de coordonnées 48.3830,-1.7662)",
           "prix": {
             "montant": 5.0,
             "unite": "journee",
@@ -851,6 +851,52 @@
         }
       ],
       "coords": null
+    },
+    {
+      "id": "rackham-team-airsoft",
+      "nom": "Rackham Team Airsoft",
+      "commune": "Sérent (La Ville-Rée, terrain de la Piscine)",
+      "dep": "56",
+      "statut": "actif",
+      "liens": [
+        {
+          "texte": "Groupe Facebook (public)",
+          "url": "https://www.facebook.com/groups/283044765411637/"
+        },
+        {
+          "texte": "Fiche Google Maps",
+          "url": "https://www.google.com/maps/search/rackham+airsoft+s%C3%A9rent"
+        }
+      ],
+      "sources": [],
+      "type": "Équipe (groupe FB public 1379 membres) · terrain privé, dominicales ouvertes + prêts de terrain (Breizh SpecOps 56)",
+      "distance": "~1 h 05–1 h 15",
+      "statutDetail": "Groupe Facebook public « EVOLUTION RACKHAM TEAM AIRSOFT » (id 283044765411637, créé le 04/09/2016) relu le 13/12/2026 : 1 379 membres (+5 la semaine dernière), 10 publications le mois dernier ; admins Daniel Garnier, Gwendoline (+1), modérateur Lord-Dark ; onglet Événements relu le 13/12 : « No upcoming events » — 3 événements passés listés (Dominicale du 11/10/2026 complet, Rackhalloween du 01/11/2026 complet, partie + anniversaire de Dan du 26/07/2026 reportée à une date ultérieure — non comptée comme événement) ; fiche Google Maps « Rackham team airsoft » (Club de sport, 5,0 *, « La ville Rée, 56460 Sérent », RF7C+CV, non revendiquée, sans site ni téléphone) consultée le 13/12/2026 ; l'équipe affiche 140 événements passés en hôte collectif (page de l'événement du 11/10 : « Event by David Monnier and EVOLUTION RACKHAM TEAM AIRSOFT », pin 47.813572,-2.527799) ; le terrain, prêté à la Breizh SpecOps 56 (dominicale du 22/11/2026 du groupe), appartient à l'équipe selon le propriétaire du site (13/12/2026).",
+      "frequence": "Dominicales annoncées au groupe Facebook",
+      "prochaines": "Via le groupe Facebook (onglet Événements)",
+      "events": [
+        {
+          "date": "2026-10-11",
+          "lieu": "Terrain de la Piscine (La Ville-Rée, Sérent)",
+          "note": "Dominicale — COMPLET : annonce « La Rackham vous propose … une partie dominicale qui se déroulera au Terrain de la Piscine », 9h30→17h30, 30 présents / 7 intéressés (37 réponses), événement FB co-porté par David Monnier et l'équipe, relu le 13/12/2026 ; aucun PAF affiché"
+        },
+        {
+          "date": "2026-11-01",
+          "lieu": "Terrain de la Piscine (La Ville-Rée, Sérent)",
+          "note": "« ⚠️COMPLET⚠️ Rackhalloween!!!!! » — dimanche 01/11/2026, partagée par Daniel Garnier (onglet Événements du groupe relu le 13/12/2026)"
+        }
+      ],
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Terrain de la Piscine (La Ville-Rée, Sérent)",
+          "coords": {
+            "lat": 47.813572,
+            "lon": -2.527799
+          },
+          "milieu": "foret"
+        }
+      ]
     }
   ],
   "caen": [
