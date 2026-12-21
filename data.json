@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastVerified": "2026-12-18"
+    "lastVerified": "2026-12-21"
   },
   "rennes": [
     {
@@ -106,7 +106,7 @@
         {
           "date": "2026-12-12",
           "lieu": "Combourg",
-          "note": "Partie PUBLIC 10h–17h — COMPLET 22/22 : 18 membres + 4 ponctuels (Thismalarcher, bubulle, Darkrais, JackO ajouté le 11/12 au soir après la réponse du forum de Meka à 20h26 : « oui pas de problème, viens plutôt pour 9h30 ») ; Bratac forfait le matin même (12/12, 8h16) ; PAF 5 € ponctuel / cotisation 25 € membres ; sujet t=923 relu en entier (3 pages) le 13/12 puis la page 3 re-relu le 16/12/2026 : AUCUN RETEX posté (dernier message toujours le forfait de Bratac du 12/12 8h16) — déroulement non confirmable par le forum ; parking GPS du site de Combourg dans CHECK LIST t=24 (lien court résolu : épingle de coordonnées 48.3830,-1.7662)",
+          "note": "Partie PUBLIC 10h–17h — COMPLET 22/22 : 18 membres + 4 ponctuels (Thismalarcher, bubulle, Darkrais, JackO ajouté le 11/12 au soir après la réponse du forum de Meka à 20h26 : « oui pas de problème, viens plutôt pour 9h30 ») ; Bratac forfait le matin même (12/12, 8h16) ; titre du sujet toujours [COMPLET] au relevé du 19/12 ; PAF 5 € ponctuel / cotisation 25 € membres ; parking GPS du site de Combourg dans CHECK LIST t=24 (lien court résolu le 13/12 : épingle de coordonnées 48.3830,-1.7662)",
           "prix": {
             "montant": 5.0,
             "unite": "journee",
@@ -116,7 +116,12 @@
         {
           "date": "2027-01-09",
           "lieu": "Mordelles",
-          "note": "Première partie du calendrier prévisionnel 2027 publié par Uren (président) au forum le 12/11/2026 : 17 samedis planifiés pour 2027 (Mordelles et Combourg en alternance), dates modulables"
+          "note": "Partie PUBLIC 10h–17h, 22 joueurs max — sujet ouvert par Meka le 15/12/2026 à 17h53 (t=1008, relu le 19/12/2026) : « sur le terrain de MORDELLES » ; NOUVELLE fiche d'inscription 2027 obligatoire pour toutes et tous (inscription2027.pdf), rappel cotisations (25 € membres) pour la 1ère partie de l'année ; liste du 1er post au relevé du 19/12 midi : 13 membres + 2 ponctuels (Baikal, Coxx) = 15/22, liste d'attente vide (dernier message Captain Scenar 12h14) ; première du calendrier prévisionnel 2027 (17 samedis, Mordelles/Combourg en alternance, dates modulables)",
+          "prix": {
+            "montant": 5.0,
+            "unite": "journee",
+            "detail": "PAF joueur ponctuel équipé, fiche de renseignement 2027 à remplir — les membres cotisent 25 €/an (espèces privilégiées)"
+          }
         }
       ],
       "coords": {
