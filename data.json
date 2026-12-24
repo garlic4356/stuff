@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastVerified": "2026-12-23"
+    "lastVerified": "2026-12-24"
   },
   "rennes": [
     {
@@ -802,7 +802,7 @@
     {
       "id": "licornes-nrv",
       "nom": "Licorne N.R.V",
-      "commune": "n.c.",
+      "commune": "Conquereuil",
       "dep": "44",
       "statut": "actif",
       "liens": [
@@ -813,15 +813,18 @@
         {
           "texte": "Facebook (page)",
           "url": "https://www.facebook.com/profile.php?id=61585223012987"
+        },
+        {
+          "texte": "YouTube (Licorne N.R.V)",
+          "url": "https://www.youtube.com/@LicorneN.R.V"
         }
       ],
       "sources": [],
       "type": "Asso 1901 · 13/12/2025 (W441007922)",
-      "distance": "n.c. (asso itinérante sans siège publié)",
-      "statutDetail": "Discord « Licorne N.R.V » re-relu au cycle du 21→23/12/2026 : salon « annonces » — toujours AUCUN message après le mot du président du 13/12/2026 (12h29) et aucune date de partie publiée ; recherche serveur « Janvier » et « Février » : aucun résultat (aucune annonce de partie au-delà du 12/12) ; forum « ❤️🔸vie-associative » : le thread le plus récent du forum (« toutes les infos liées à nos AG », dernière édition ~13/12) — aucune nouvelle publication, aucun re-post du PDF AG ; le salon « 🗯️🔸discussion » est actif (sondage rafales du 22/12, messages du 21–23/12 — échanges de répliques/règles, pas d'annonce de partie) ; la question publique de SebL du 13/12 (15h07 : « GG pour le nouveau terrain ! C'est dans quel coin approximativement ? ») a reçu la RÉPONSE de Kota le 13/12 à 15h27 : « Merci ! Entre Bain de Bretagne et Nozay approximativement » — première précision de zone depuis l'AG ; le président (Fanou) le même soir (17h52) : « on donne pas toutes les infos encore mais dans le calendrier de l'avent vous allez avoir pas mal de détails » ; relevés antérieurs : retex du 13/12 (journée caritative BSC — bilan mitigé), mot du président du 13/12 (terrain acquis, lieu et modalités non publiés), PDF « Compte Rendu AG Annuelle - Licorne Nrv (2).pdf » posté le 13/12/2026 à 15h20 (version révisée de l'AG du 12/12)",
+      "distance": "~1h",
+      "statutDetail": "Discord « Licorne N.R.V » re-relu au cycle du 24/12/2026 — salon « 📢🔸annonces » : NOUVEAU message du président Fanou ce jour 10h09-10h11 : vœux de Noël puis « aujourd'hui, dans le calendrier, on ouvre un vrai chapitre : notre terrain est là pour la suite de l'aventure, avec vous » + deux liens YouTube : « Présentation Unicorn Valley » (vidéo unlisted par « Arthur », en ligne le 03/12/2026, sans description, 49 vues au relevé ; commentaire du compte officiel @LicorneN.R.V : « Que c'est beau ❤️ c'est chez nous 😊😍 » → le terrain filmé est bien le leur ; page lue via r.jina.ai le 24/12) et le Short « 1 ans déjà Merci à tous ❤️ #2026 » (titre via oEmbed) ; aucune date de partie ni tarif dans ce message ; recherches de mots-clés sur le serveur (24/12) : « barricade » → 1 seul résultat (retex Family44 du 08/11/2026 : « bien aménagé avec pas mal de bâches, de barricades, 3 forts et même un peu de tranchée » — éloge du terrain Family44) ; « aménagement » et « barrière » → 0 ; « notre terrain » → 3 messages (20/06, 13/12, 24/12) ; seule mention documentée d'aménagement = annonce de recherche de terrain du 20/06/2026 : « journée travaux / barbecue en mode récup' (palettes, bois, bidon) pour se caler une zone neutre propre avec des tables » et « on gère le nettoyage » (ronces) ; PDF « Compte_Rendu_AG_Annuelle_-_Licorne_Nrv_2.pdf » relu via r.jina.ai le 24/12 : §2 pôle volontaires « Terrain » = « aide sur le terrain, organisation logistique et mise en place des installations » ; §3 « ajout d'un onglet Partie et d'un Calendrier dédiés aux joueurs » à venir sur le Discord ; §6 « Terrain et modalités de location … (notamment de location) … les informations détaillées sont à suivre » (terrain en location) ; canal 🗓▫case-du-jour : ouvertures de cases par le bot DraftBot uniquement, contenus = images (CDN Discord inaccessible au navigateur) ; cadeaux de l'avent « PRESQUE entièrement FICTIFS » (annonce du 01/12) sauf annonces réelles relayées dans #annonces (logo 01/12, « Caisse vestiaire tout à 3 € » 05/12, terrain 24/12) ; relevés antérieurs : retex du 13/12 (journée caritative BSC du 12/12 — bilan mitigé), mot du président du 13/12 (terrain acquis), réponse de Kota le 13/12 à 15h27 (« Entre Bain de Bretagne et Nozay approximativement »), Fanou le 13/12 à 17h52 (« le calendrier de l'avent vous allez avoir pas mal de détails ») ; localisation du terrain communiquée par le propriétaire du site le 24/12/2026 en discussion : Conquereuil (44), pin 47.656981,-1.766078 — cohérente avec « Entre Bain de Bretagne et Nozay » ; terrain nommé « Unicorn Valley » (vidéo de présentation partagée ce jour par le président)",
       "frequence": "n.c.",
       "prochaines": "Salon Discord « annonces » et forum « agenda-et-parties » de l'asso (parties à venir affichées barrées « ✅ »)",
-      "terrain": "Terrain annoncé à l'AG du 12/12/2026 (« nous avons notre terrain », location évoquée) — lieu exact toujours non publié ; zone précisée par Kota le 13/12/2026 dans le salon #discussion (« Entre Bain de Bretagne et Nozay approximativement »), cohérente avec la recherche « Nord de Nantes vers Nozay, 30 min » du 20/06/2026",
       "events": [
         {
           "date": "2026-01-11",
@@ -884,7 +887,17 @@
           "note": "Journée spéciale NRV & BSC — thread « 12 Décembre partie Bsc + AG licorne N.R.V ✅ » : partie caritative + collecte de jouets Restos du Cœur, horaires annoncés 8h30-16h30 (début ~10h), billetterie HelloAsso 8h30-17h30 ; thread relu le 11/12/2026 toujours validé « ✅ » (112 messages) : rappel le matin même par Kota (7h13) « Valider votre place en réservant » via deux liens HelloAsso de début de semaine (partie + burger) ; un membre note le 10/12 « Était plein au dernier nouvelle » (dire ; billetterie encore ouverte à la lecture du 11/12) ; AG de l'asso à 18h au Bar Le Pozay le soir — hors événement de jeu (constat 04/11/2026, re-confirmée par l'annonce du staff du 06/11/2026)"
         }
       ],
-      "coords": null
+      "coords": null,
+      "terrains": [
+        {
+          "nom": "Unicorn Valley (Conquereuil)",
+          "coords": {
+            "lat": 47.656981,
+            "lon": -1.766078
+          },
+          "milieu": "foret"
+        }
+      ]
     },
     {
       "id": "rackham-team-airsoft",
